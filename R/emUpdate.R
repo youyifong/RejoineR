@@ -3,6 +3,7 @@
 emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
                    paraests, gpt, max.it, tol, loglik, verbose) {
 
+  {
   id <- longdat[, 1]
   Y <- longdat[, 2]
   tt <- longdat[, 3]
@@ -31,12 +32,17 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
   sf <- paraests$sf
   rs <- paraests$rs
   nev <- paraests$nev
+  
+  # computes number of measurements per subject
   nn <- diff(match(unique(id), id))
   nn <- c(nn, length(id) - sum(nn))
+  
   N <- sum(nn)
+  
   g <- statmod::gauss.quad.prob(gpt, "normal", sigma = sqrt(0.5))
   ab <- g$nodes
   w <- g$weights * sqrt(pi)
+  
   gmat <- matrix(0, gpt^ran, ran)
   gmat[, 1] <- rep(ab, each = gpt^(ran - 1))
   if (model != "int") {
@@ -47,23 +53,30 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
     gmat[, 3] <- rep(ab, each = gpt)
     w <- as.vector(w %x% g$weights * sqrt(pi))
   }
+  
+  # u is random effect
   EU <- matrix(0, n, ran)
+  # each row of EUU is: u1^2, u2^2, u1u2
   EUU <- matrix(0, n, sum(1:ran))
+
   EexpU <- matrix(0, n, length(haz))
   EUexpU <- matrix(0, n, ran)
   EUUexpU <- matrix(0, n, sum(1:ran))
   r <- Y - X1 %*% b1
+  
   Dtt <- getD(ran, tt)
   Dtt2 <- t(Dtt)
   if (model != "int") {
     Dttc <- t(getD(sum(1:ran) - ran, tt)) * tt
   }
+  
   Ds <- getD(ran, s)
   Dst <- t(Ds)
   Dsf <- getD(ran, sf)
   Dsf2 <- Dsf^2
   Dsfc <- t(t(Dsf) * sf)
   Dnsf <- matrix(1, ran, length(sf))
+  
   s1 <- rep(1:(ran - 1), (ran - 1):1)
   s2 <- sequence((ran - 1):1) + rep(1:(ran - 1), (ran - 1):1)
   cnn <- c(0, cumsum(nn))
@@ -73,9 +86,11 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
     l1 <- 0
     l2 <- 0
   }
+  }
 
   # main loop over EM iterations begins here
   for (it in 1:max.it) {
+    
     if (p2 > 0) {
       b2x <- X2 %*% b2[1:p2]
     }
@@ -84,12 +99,17 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
     cov <- sigma.u %*% Dtt
     tcov <- Dtt2 %*% sigma.u
     DH <- Dnsf * rep(haz, each = ran)
-
+    
+    # E-step
     # main loop over subjects begins here
     for (i in 1:n) {
-
+      # i=5 # two time points
+      
+      # r is residue of markers
       rv <- r[(cnn[i] + 1):cnn[i + 1]]
       ttv <- Dtt2[(cnn[i] + 1):cnn[i + 1], ]
+      
+      # variance of joint distr of Z_i and theta_i
       W21 <- cov[, (cnn[i] + 1):cnn[i + 1]]
       W12 <- tcov[(cnn[i] + 1):cnn[i + 1], ]
       if (model == "int") {
@@ -97,6 +117,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
       } else {
         W11 <- ttv %*% W21 + sigma.zi[1:nn[i], 1:nn[i]]
       }
+      
       if (nn[i] == 1) {
         W3 <- W12 / as.vector(W11)
         if (model == "int") {
@@ -107,6 +128,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
         cm <- matrix(W3 * rv, gpt^ran, ran, byrow = TRUE)
       } else {
         W3 <- solve(W11, W12)
+        # cvch is Cholesky factor (sq rt) of conditional variance, W22 - W21 W11^{-1} W12
+        # dim: 2x2
         if (model == "int") {
           cvch <- sqrt((sigma.u - W21 %*% W3) * 2)
         } else {
@@ -114,20 +137,31 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
         }
         cm <- matrix(rv %*% W3, gpt^ran, ran, byrow = TRUE)
       }
+      
+      # newu is conditional mean of \theta_i given z_i
+      # dim: 9x2 (9 is the number of grid points)
       newu <- gmat %*% cvch + cm
       newu2 <- newu^2
       if (model != "int") {
         newu2 <- cbind(newu2, newu[, s1] * newu[, s2])
       }
+      
       egDUs <- 1
       if (cen[i] == 1) {
         egDUs <- exp(newu %*% (Dst[i, ] * b2[(p2 + 1):(p2 + lat)]) +
                        b2x[i, ]) * haz[rs[i]]
       }
+      
       egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)]))
       ess <- exp(-(eb2x[i, ] * egDUsf) %*% haz[1:rs[i]])
+      
+      # the last equation in Gauss Hermite Quad in Wulfson, egDUs, ess, w are all 9 x 1
+      # dim: 9x1
       f <- egDUs * ess * w
+      
+      # denominator, which is f(X,Delta|Z,t,\hat{Omiga})
       den <- sum(f)
+      
       EU[i, 1:ran] <- f[, 1] %*% newu / den
       EUU[i, 1:sum(1:ran)] <- f[, 1] %*% newu2 / den
       C <- egDUsf[, 1:rs[i]]
@@ -152,15 +186,18 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
 
       # calculate the log-likelihood
       if (loglik) {
+        # l2 is (2.2)
         if (den > 0) {
           l2 <- l2 + log(den)
         }
+        # l1 is likelihood of Z_i conditional on \theta_i
         l1 <- l1 - nn[i] * 0.5 * log(2 * pi) - 0.5 * log(det(W11)) -
           0.5 * sum(rv * solve(W11, rv))
       }
 
     } # end loop over subjects
 
+    # M-step
     parac <- data.frame(c(b1, b2, sigma.z, sigma.u))
     EexpUi <- colSums(t(EexpU) * haz)
     haz <- nev / colSums(EexpU * eb2x[, 1])
@@ -172,14 +209,21 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
     if (model != "int") {
       UUt2 <- rowSums(EUUmat[, (ran + 1):sum(1:ran)] * Dttc)
     }
+    
+    # fixed effects of longitudinal model
     b1 <- solve(crossprod(X1), crossprod(X1, Y - Ut))
+    # noise + random effects 
     r <- Y - X1 %*% b1
+    # noise variance
     sigma.z <- sum(r^2 - 2 * r * Ut + UUt + 2 * UUt2) / N
+    # random effects covariance
     diag(sigma.u) <- colMeans(EUU)[1:ran]
     if (model != "int") {
       sigma.u[lower.tri(sigma.u)] <- colMeans(EUU)[-(1:ran)]
+      # copy lower triangle to upper triangle
       sigma.u[upper.tri(sigma.u)] <- t(sigma.u)[upper.tri(sigma.u)]
     }
+    
     fd <- vector("numeric", p2 + ran)
     sd <- matrix(0, p2 + ran, p2 + ran)
     fd[(p2 + 1):(p2 + ran)] <- colSums(cen * (EU * t(Ds))) -
@@ -228,14 +272,14 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
       print(paste("Iter:", it))
       print(as.numeric(c(b1, b2, sigma.z, sigma.u)))
     }
-    dd <- abs(parac - para)
+    dd <- abs(parac - para) # differences in parameter estimates between iterations
 
     if (max(dd) < tol) {
       conv <- TRUE
       break
     }
 
-  }
+  } # EM loop
 
   if ((conv != TRUE) & !loglik) {
     print("Not converged")

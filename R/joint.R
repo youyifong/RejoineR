@@ -223,7 +223,7 @@ joint <- function(data, long.formula, surv.formula,
   #**********************************************************
   # Data
   #**********************************************************
-  
+  {  
   # Longitudinal data
   ldatList <- prepLongData(long.formula, data, id, time.long)
   longdat <- ldatList$longdat
@@ -251,12 +251,14 @@ joint <- function(data, long.formula, surv.formula,
   sort <- sort.dat(longdat, survdat)
   longdat <- sort$long.s
   survdat <- sort$surv.s
- 
+  }
+  
   #**********************************************************
   # Model structure
   #**********************************************************
   
   model <- match.arg(model)
+  {
   if ((model == "int" || model == "quad") && compRisk) {
     warning("Competing risks models are only fitted with model = 'intslope'")
     model <- "intslope"
@@ -278,6 +280,7 @@ joint <- function(data, long.formula, surv.formula,
   }
   if (!sepassoc) {
     lat <- 1
+  }
   }
   
   #**********************************************************

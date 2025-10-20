@@ -20,7 +20,7 @@ longst <- function(longdat, long.formula, model, longdat2) {
                           method = "ML", 
                           data = data.frame(longdat2),
                           na.action = na.omit,
-                          control = lmeControl(maxIter = 1000, 
+                          control = nlme::lmeControl(maxIter = 1000, 
                                                msMaxIter = 1000,
                                                opt = "optim",
                                                tolerance = 1e-05,
