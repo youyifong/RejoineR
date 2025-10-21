@@ -13,6 +13,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
   cen <- survdat[, 3]
   p1 <- dim(longdat)[2] - 3
   p2 <- dim(survdat)[2] - 3
+  
+  # covariate matrix of hazard model
   X2 <- 0
   if (p2 > 0) {
     X2 <- as.matrix(survdat[, 4:dim(survdat)[2]])
@@ -20,7 +22,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
     b2x <- matrix(0, n, 1)
   }
   b1 <- paraests$b1[, 1]
+  
+  # V, variance matrix of random effects
   sigma.u <- paraests$sigma.u
+  
   tsigu <- t(sigma.u)
   sigma.z <- paraests$sigma.z
   if (loglik) {
@@ -28,6 +33,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
   } else {
     b2 <- c(paraests$b2, rep(0, lat))
   }
+  # baseline hazard parameters
   haz <- paraests$haz
   sf <- paraests$sf
   rs <- paraests$rs
@@ -91,6 +97,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
   # main loop over EM iterations begins here
   for (it in 1:max.it) {
     
+    # b2 is hr
+    # X2 is covariate of hazard model, which is omitted in Wuflson
+    # b2x is linear combination
+    # eb2x is exp(b2x)
     if (p2 > 0) {
       b2x <- X2 %*% b2[1:p2]
     }
@@ -128,7 +138,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
         cm <- matrix(W3 * rv, gpt^ran, ran, byrow = TRUE)
       } else {
         W3 <- solve(W11, W12)
-        # cvch is Cholesky factor (sq rt) of conditional variance, W22 - W21 W11^{-1} W12
+        # cvch is Cholesky factor (sq rt) of conditional variance, W22 - W21 W11^{-1} W12 = W_Z
         # dim: 2x2
         if (model == "int") {
           cvch <- sqrt((sigma.u - W21 %*% W3) * 2)
@@ -138,28 +148,27 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
         cm <- matrix(rv %*% W3, gpt^ran, ran, byrow = TRUE)
       }
       
-      # newu is conditional mean of \theta_i given z_i
-      # dim: 9x2 (9 is the number of grid points)
+      # newu is theta prime. 9x2 (9 is the number of grid points)
       newu <- gmat %*% cvch + cm
       newu2 <- newu^2
       if (model != "int") {
         newu2 <- cbind(newu2, newu[, s1] * newu[, s2])
       }
       
+      # egDUs is the second term in the last equation of Wulfson (b2x is omitted in Wulfson)
+      # why is haz[rs[i]] here?
       egDUs <- 1
       if (cen[i] == 1) {
-        egDUs <- exp(newu %*% (Dst[i, ] * b2[(p2 + 1):(p2 + lat)]) +
-                       b2x[i, ]) * haz[rs[i]]
+        egDUs <- exp(newu %*% (Dst[i, ] * b2[(p2 + 1):(p2 + lat)]) + b2x[i, ]) * haz[rs[i]]
       }
       
+      # ess is the third term in the last equation of Wulfson (b2x is omitted in Wulfson)
       egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)]))
       ess <- exp(-(eb2x[i, ] * egDUsf) %*% haz[1:rs[i]])
       
-      # the last equation in Gauss Hermite Quad in Wulfson, egDUs, ess, w are all 9 x 1
-      # dim: 9x1
+      # the last two terms in last equation in Wulfson. 
+      # summing f gives the denominator, which is f(X,Delta|Z,t,\hat{Omiga})
       f <- egDUs * ess * w
-      
-      # denominator, which is f(X,Delta|Z,t,\hat{Omiga})
       den <- sum(f)
       
       EU[i, 1:ran] <- f[, 1] %*% newu / den
@@ -186,7 +195,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc,
 
       # calculate the log-likelihood
       if (loglik) {
-        # l2 is (2.2)
+        # l2 is (2.2), the survival time likelihood
         if (den > 0) {
           l2 <- l2 + log(den)
         }
