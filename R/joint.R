@@ -187,6 +187,7 @@
 #' }
 joint <- function(data, long.formula, surv.formula,
                   model = c("intslope", "int", "quad"),
+                  wt.sampling=NULL, # sampling weights, one per subject, in the same order as data
                   sepassoc = FALSE, longsep = FALSE, survsep = FALSE,
                   gpt, lgpt, max.it, tol, verbose = FALSE) {
   
@@ -283,6 +284,11 @@ joint <- function(data, long.formula, surv.formula,
   }
   }
   
+  if (is.null(wt.sampling)) {
+    wt.sampling <- rep(1, nrow(survdat))
+  }
+  
+  
   #**********************************************************
   # Inits
   #**********************************************************
@@ -291,14 +297,14 @@ joint <- function(data, long.formula, surv.formula,
   ldaests <- longst(longdat,
                     long.formula,
                     model,
-                    long.data)
+                    longdat2 = long.data)
   
   # Time-to-event submodel
   if (!compRisk) {
     # single event time
     survests <- survst(survdat,
                        surv.formula,
-                       survdat2)
+                       survdat2, wt.sampling)
     paraests <- c(ldaests, survests)
   } else {
     # competing risks
@@ -340,6 +346,7 @@ joint <- function(data, long.formula, surv.formula,
                          ran = ran,
                          lat = lat,
                          sepassoc = sepassoc,
+                         wt.sampling = wt.sampling,
                          paraests = paraests,
                          gpt = gpt,
                          max.it = max.it,
@@ -422,6 +429,7 @@ joint <- function(data, long.formula, surv.formula,
                         ran = ran,
                         lat = lat,
                         sepassoc = sepassoc,
+                        wt.sampling = wt.sampling,
                         paraests = likeests,
                         gpt = lgpt,
                         max.it = 1,

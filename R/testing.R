@@ -1,3 +1,4 @@
+{
 library(joineR)
 data(heart.valve)
 heart.surv <- UniqueVariables(heart.valve,
@@ -13,12 +14,6 @@ heart.valve.jd <- jointdata(longitudinal = heart.long,
                             id.col = "num", 
                             time.col = "time")
 
-# fit <- joint(data = heart.valve.jd,
-#              long.formula = log.lvmi ~ 1 + time + hs,
-#              surv.formula = Surv(fuyrs, status) ~ hs,
-#              model = "intslope")
-# summary(fit)
-
 
 data = heart.valve.jd
 long.formula = log.lvmi ~ 1 + time + hs 
@@ -31,8 +26,9 @@ source("prepSurvData.R")
 source("longst.R")
 source("survst.R")
 source("utils.R")
+source("joint.R")
+source("emUpdate.R")
 
-{
 gpt <- 3
 lgpt <- 10
 max.it <- 200
@@ -41,3 +37,14 @@ loglik=F
 } 
 
 # step into joint.R and then emUpdate.R
+
+fit <- joint(data = heart.valve.jd,
+             long.formula = log.lvmi ~ 1 + time + hs,
+             surv.formula = Surv(fuyrs, status) ~ hs,
+             model = "intslope",
+             verbose=T)
+summary(fit)
+
+
+# need to change the total sample size with wts
+# need to change survst to use weights in init
