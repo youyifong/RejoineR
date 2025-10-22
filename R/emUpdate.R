@@ -220,7 +220,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     ####################### M-step
     
     # b1: marker model coefficient. Wulfson (3.1)
-    # b2: hazard model coefficient. Newton Ralphson
+    # b2: hazard model coefficient. Newton Raphson
     # sigma.z: marker model error variance. Wulfson (3.3)
     # sigma.u: random effects variance-covariance matrix. Wulfson (3.2)
     parac <- data.frame(c(b1, b2, sigma.z, sigma.u))
@@ -242,7 +242,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     
     # sigma.z: noise variance
     r <- Y - X1 %*% b1
-    sigma.z <- sum(wt.sampling.N*(r^2 - 2 * r * Ut + UUt + 2 * UUt2)) / N
+    sigma.z <- sum(wt.sampling.N*(r^2 - 2 * r * Ut + UUt + 2 * UUt2)) / sum(wt.sampling.N)
     
     # sigma.u: random effects covariance
     diag(sigma.u) <- colMeans(EUU * wt.sampling)[1:ran]

@@ -46,5 +46,4 @@ fit <- joint(data = heart.valve.jd,
 summary(fit)
 
 
-# need to change the total sample size with wts
-# need to change survst to use weights in init
+source(file="YingFunctionCall.R")

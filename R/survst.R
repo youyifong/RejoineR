@@ -9,7 +9,11 @@ survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   survdat[1, 3] <- 1
   survdat2[1, 3] <- 1
   p2 <- dim(survdat)[2] - 3
-  surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE) # , weights = wt.sampling #need to make this work
+  
+  # add wt.sampling to survdat2 before calling coxph
+  survdat2$wt.sampling <- wt.sampling
+  print(surv.formula)
+  surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling,  model=TRUE)
   surv.start.f <- survival::survfit(surv.start)
   sf <- surv.start.f$time[surv.start.f$n.event != 0]
   nf <- length(sf)
