@@ -9,6 +9,7 @@ joint(
   long.formula,
   surv.formula,
   model = c("intslope", "int", "quad"),
+  wt.sampling = NULL,
   sepassoc = FALSE,
   longsep = FALSE,
   survsep = FALSE,

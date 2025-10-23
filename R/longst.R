@@ -1,9 +1,7 @@
 #' @keywords internal
 #' @import nlme
-#' 
-#' 
-#' longdat is only used to extract column names to make formula fo random effect
 longst <- function(longdat, long.formula, model, longdat2) {
+  # longdat is only used to extract column names to make formula fo random effect
   
   if (model == "int") {
     rf <- as.formula(

@@ -1,9 +1,9 @@
 #' @keywords internal
 "_PACKAGE"
-#' @name joineR
-#' @title joineR
+#' @name RejoineR
+#' @title RejoineR
 #' 
-#' @description The joineR package implements methods for analyzing data from
+#' @description The RejoineR package implements methods for analyzing data from
 #'   longitudinal studies in which the response from each subject consists of a
 #'   time-sequence of repeated measurements and a possibly censored
 #'   time-to-event outcome. The modelling framework for the repeated

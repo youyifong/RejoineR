@@ -1,6 +1,7 @@
 # RejoineR
 
-The joineR package applies to cohort study, i.e. longitudinal data is measured from all participant in the trial.
+This package is an extension of the original joineR package by Hickey Graeme: https://github.com/graemeleehickey/joineR/ (GPL-3 license). 
+This fork is maintained by Youyi Fong and Ying Huang and adds support for two-phase sampling and calendar time.
 
 Some extensions:
 
