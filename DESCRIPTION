@@ -28,7 +28,7 @@ Authors@R: c(
     person("Medical Research Council", role = "fnd",
         comment = "Grant numbers: G0400615 and MR/M013227/1"),
     person("Youyi", "Fong", email = "yfong@fhcrc.org",  role = c("aut","cre")),
-    person("Ying", "Huang", email = "yhuang@fhcrc.org", role = c("aut","cre"))
+    person("Ying", "Huang", email = "yhuang@fhcrc.org", role = c("aut"))
     )
 Encoding: UTF-8
 Description: This package is an extension of the original 'joineR' 
