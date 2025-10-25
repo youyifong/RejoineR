@@ -1,4 +1,4 @@
-
+qq
 source(file="YingFunctionCall.R")
 
 index<-as.integer(commandArgs(trailingOnly=T)[1])
@@ -247,6 +247,36 @@ joint_df = jointdata(longitudinal = Longitudinal_Data_df,
                      id.col = "ID",
                      time.col = "t")
 
+
+### apply two-phase sampling ###
+
+p.case<-1  ## sampling prob for case
+p.ctrl<-0.5  ## sampling prob for control
+
+ID.case<-Surv_df[Surv_df$delta==1,]$ID
+ID.ctrl<-Surv_df[Surv_df$delta==0,]$ID
+
+oo.case<-rbinom(1:length(ID.case),1,p.case)
+oo.ctrl<-rbinom(1:length(ID.ctrl),1,p.ctrl)
+
+
+ID.case.s<-ID.case[oo.case==1]
+ID.ctrl.s<-ID.ctrl[oo.ctrl==1]
+
+weight<-c(rep(1/p.case,length(ID.case.s)),rep(1/p.ctrl,length(ID.ctrl.s)))
+ID.s<-c(ID.case.s,ID.ctrl.s)
+
+data.weight<-data.frame(ID=ID.s,weight=weight)
+
+oo<-order(ID.s)
+
+data.weight<-data.weight[oo,]
+
+Surv_df<-Surv_df[Surv_df$ID%in%data.weight$ID,]
+Longitudinal_Data_df<-Longitudinal_Data_df[Longitudinal_Data_df$ID%in%data.weight$ID,]
+Baseline_df<-Baseline_df[Baseline_df$ID%in%data.weight$ID,]
+
+###
 
 # Fit the joint model with the EM algorithm; see Wulfsohn and Tsiatis (1997)
 fit = joint(data = joint_df,
