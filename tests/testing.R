@@ -22,14 +22,13 @@ model = "intslope"
 sepassoc = FALSE; longsep = FALSE; survsep = FALSE; verbose = FALSE
 
 
-source("prepLongData.R")
-source("prepSurvData.R")
-source("longst.R")
-source("survst.R")
-source("utils.R")
-source("joint.R")
-source("emUpdate.R")
-
+source("../R/prepLongData.R")
+source("../R/prepSurvData.R")
+source("../R/longst.R")
+source("../R/survst.R")
+source("../R/utils.R")
+source("../R/joint.R")
+source("../R/emUpdate.R")
 
 gpt <- 3
 lgpt <- 10

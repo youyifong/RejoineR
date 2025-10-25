@@ -263,7 +263,7 @@ joint <- function(data, long.formula, surv.formula,
   #**********************************************************
   
   model <- match.arg(model)
-  {
+  
   if ((model == "int" || model == "quad") && compRisk) {
     warning("Competing risks models are only fitted with model = 'intslope'")
     model <- "intslope"
@@ -286,7 +286,7 @@ joint <- function(data, long.formula, surv.formula,
   if (!sepassoc) {
     lat <- 1
   }
-  }
+  
   
   if (is.null(wt.sampling)) { 
     wt.sampling <- rep(1, nrow(survdat))
