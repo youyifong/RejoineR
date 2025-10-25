@@ -1,6 +1,6 @@
 #' @keywords internal
 #' @import nlme
-longst <- function(longdat, long.formula, model, longdat2) {
+longst <- function(longdat, long.formula, model, longdat2, wt.sampling.N=NULL) {
   # longdat is only used to extract column names to make formula fo random effect
   
   if (model == "int") {
@@ -16,16 +16,37 @@ longst <- function(longdat, long.formula, model, longdat2) {
             colnames(longdat)[1], sep = "|"))
   }
   
-  long.start <- nlme::lme(long.formula,
-                          random = rf,
-                          method = "ML", 
-                          data = data.frame(longdat2),
-                          na.action = na.omit,
-                          control = nlme::lmeControl(maxIter = 1000, 
-                                               msMaxIter = 1000,
-                                               opt = "optim",
-                                               tolerance = 1e-05,
-                                               msTol = 1e-06))
+  if (is.null(wt.sampling.N)) {
+    long.start <- nlme::lme(long.formula,
+                            random = rf,
+                            method = "ML", 
+                            data = data.frame(longdat2),
+                            na.action = na.omit,
+                            control = nlme::lmeControl(maxIter = 1000, 
+                                                       msMaxIter = 1000,
+                                                       opt = "optim",
+                                                       tolerance = 1e-05,
+                                                       msTol = 1e-06))
+  } else {
+    # pseudo likelihood method to trick it into using weights
+    wt.sampling.sqrt = sqrt(wt.sampling.N)
+    # add weights to both sides of the equation
+    for (v in all.vars(long.formula)) {
+      longdat2[[v]] <- longdat2[[v]] * wt.sampling.sqrt
+    }
+    
+    long.start <- nlme::lme(long.formula,
+                            random = rf,
+                            method = "ML", 
+                            data = data.frame(longdat2),
+                            na.action = na.omit,
+                            control = nlme::lmeControl(maxIter = 1000, 
+                                                       msMaxIter = 1000,
+                                                       opt = "optim",
+                                                       tolerance = 1e-05,
+                                                       msTol = 1e-06))
+  }
+  
   
   q <- dim(nlme::VarCorr(long.start))[1] - 1
   sigma.u <- as.matrix(nlme::getVarCov(long.start))

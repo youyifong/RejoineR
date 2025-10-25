@@ -21,6 +21,7 @@ surv.formula = Surv(fuyrs, status) ~ hs
 model = "intslope"
 sepassoc = FALSE; longsep = FALSE; survsep = FALSE; verbose = FALSE
 
+
 source("prepLongData.R")
 source("prepSurvData.R")
 source("longst.R")
@@ -29,14 +30,16 @@ source("utils.R")
 source("joint.R")
 source("emUpdate.R")
 
+
 gpt <- 3
 lgpt <- 10
 max.it <- 200
 tol <- 0.001
 loglik=F
+sepassoc=F
 } 
 
-# step into joint.R and then emUpdate.R
+# ready to step into joint.R and then emUpdate.R
 
 fit <- joint(data = heart.valve.jd,
              long.formula = log.lvmi ~ 1 + time + hs,

@@ -298,6 +298,9 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       }
     }
     b2 <- b2 - solve(sd, fd)
+    
+    print(c(b1, b2))
+    
     para <- data.frame(c(b1, b2, sigma.z, sigma.u))
     if (verbose) {
       print(paste("Iter:", it))

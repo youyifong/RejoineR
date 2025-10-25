@@ -330,4 +330,17 @@ summary(fit.ph2.no.wt)
 summary(fit.ph2.wt)
 
 
+# debugging
+{
+  source("../R/prepLongData.R")
+  source("../R/prepSurvData.R")
+  source("../R/longst.R")
+  source("../R/survst.R")
+  source("../R/utils.R")
+  source("../R/joint.R")
+  source("../R/emUpdate.R")
+}
+
+
+
 save(fit, file=paste("~/TND/Result2025/outT2a_",seed,".Rdata",sep=''))

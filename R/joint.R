@@ -195,6 +195,7 @@ joint <- function(data, long.formula, surv.formula,
     stop("Data must be of class 'jointdata'\n")
   }
   
+  {
   id <- data$subj.col
   time.long <- data$time.col
   
@@ -219,6 +220,7 @@ joint <- function(data, long.formula, surv.formula,
   
   if (any(sapply(data$baseline, "class") == "factor")) {
     data$baseline <- droplevels(data$baseline)
+  }
   }
   
   #**********************************************************
@@ -247,11 +249,13 @@ joint <- function(data, long.formula, surv.formula,
     os <- order(survdat[, 2])
     sort.surv <- survdat[os, ]
     list(long.s = data.frame(sort.long),
-         surv.s = data.frame(sort.surv))
+         surv.s = data.frame(sort.surv),
+         nn = nn)
   }
   sort <- sort.dat(longdat, survdat)
   longdat <- sort$long.s
   survdat <- sort$surv.s
+  nn <- sort$nn
   }
   
   #**********************************************************
@@ -284,8 +288,11 @@ joint <- function(data, long.formula, surv.formula,
   }
   }
   
-  if (is.null(wt.sampling)) {
+  if (is.null(wt.sampling)) { 
     wt.sampling <- rep(1, nrow(survdat))
+    wt.sampling.N = NULL
+  } else {
+    wt.sampling.N = rep(wt.sampling, nn)
   }
   
   
@@ -297,7 +304,8 @@ joint <- function(data, long.formula, surv.formula,
   ldaests <- longst(longdat,
                     long.formula,
                     model,
-                    longdat2 = long.data)
+                    longdat2 = long.data,
+                    wt.sampling.N)
   
   # Time-to-event submodel
   if (!compRisk) {
