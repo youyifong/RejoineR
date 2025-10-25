@@ -1,8 +1,9 @@
-qq
 source(file="YingFunctionCall.R")
+library(kyotil)
+library(glue)
 
-index<-as.integer(commandArgs(trailingOnly=T)[1])
-
+seed<-as.integer(commandArgs(trailingOnly=T)[1])
+# seed=1
 
 # ----------------------------------------------------------------------------
 # Simulate Data under a Joint Model
@@ -12,12 +13,11 @@ index<-as.integer(commandArgs(trailingOnly=T)[1])
 #set.seed(436547)
 
 library(pbapply)
-library(joineR)
-
+library(RejoineR)
 
 
 #dat=simjoint(n=1000,ntms=3,b1=c(1,0,0,1),b2=c(0,0),theta1=0,gamma=1)
-
+{
 # Sample Size
 n = 1000
 
@@ -44,7 +44,7 @@ sigma2_eps = 0.01
 
 # Specify the mean number of observations for each subject: m_i
 mu_visits = 3
-
+}
 
 
 # ---------------------------------------------------------------------------
@@ -175,8 +175,8 @@ Longitudinal_Covariate_func = function(i,
 # ---------------------------------------------------------------------------
 # (1) Generate Data
 # ---------------------------------------------------------------------------
-
-set.seed(index)
+{
+set.seed(seed)
 
 # Generate baseline covariates
 X_mat = MASS::mvrnorm(n = n,
@@ -221,6 +221,8 @@ Longitudinal_Data_list = pblapply(1:n,
                                                                 Z.RE = RE_vec[i,],
                                                                 T.i = U_vec[i]) 
                                   })
+}
+
 
 # ---------------------------------------------------------------------------
 # (2) Fit Joint Model
@@ -249,7 +251,7 @@ joint_df = jointdata(longitudinal = Longitudinal_Data_df,
 
 
 ### apply two-phase sampling ###
-
+{
 p.case<-1  ## sampling prob for case
 p.ctrl<-0.5  ## sampling prob for control
 
@@ -275,6 +277,15 @@ data.weight<-data.weight[oo,]
 Surv_df<-Surv_df[Surv_df$ID%in%data.weight$ID,]
 Longitudinal_Data_df<-Longitudinal_Data_df[Longitudinal_Data_df$ID%in%data.weight$ID,]
 Baseline_df<-Baseline_df[Baseline_df$ID%in%data.weight$ID,]
+}
+
+
+joint_df_ph2 = jointdata(longitudinal = Longitudinal_Data_df,
+                     baseline = Baseline_df,
+                     survival = Surv_df,
+                     id.col = "ID",
+                     time.col = "t")
+
 
 ###
 
@@ -294,5 +305,29 @@ fit$sigma.u; Sigma.RE
 fit$sigma.z; sigma2_eps # <- Don't know why they call it "sigma.z", rather than "sigma2.z"
 
 
- save(fit,
- file=paste("~/TND/Result2025/outT2a_",index,".Rdata",sep=''))
+# fit ph2 data
+
+# with weights 1
+fit.ph2.no.wt = joint(data = joint_df_ph2,
+            long.formula = Z ~ 1 + t,
+            #surv.formula = Surv(U, delta) ~ X1 + X2,
+            surv.formula = Surv(U, delta) ~ 1,
+            model = "intslope"
+            )
+
+# with sampling weights 
+fit.ph2.wt = joint(data = joint_df_ph2,
+                      long.formula = Z ~ 1 + t,
+                      #surv.formula = Surv(U, delta) ~ X1 + X2,
+                      surv.formula = Surv(U, delta) ~ 1,
+                      model = "intslope",
+                      wt.sampling = data.weight$weight
+)
+
+
+summary(fit)
+summary(fit.ph2.no.wt)
+summary(fit.ph2.wt)
+
+
+save(fit, file=paste("~/TND/Result2025/outT2a_",seed,".Rdata",sep=''))

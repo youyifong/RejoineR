@@ -46,4 +46,3 @@ fit <- joint(data = heart.valve.jd,
 summary(fit)
 
 
-source(file="YingFunctionCall.R")
