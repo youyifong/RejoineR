@@ -1,5 +1,5 @@
 {
-library(RejoineR)
+# library(RejoineR)
 data(heart.valve)
 heart.surv <- UniqueVariables(heart.valve,
                               var.col = c("fuyrs", "status"),
