@@ -1,19 +1,18 @@
 args <- commandArgs(trailingOnly = TRUE)
 print(args)
-
 i=as.integer(args[1])
+
 set.seed(i)
 
 dir.create("output", showWarnings = FALSE, recursive=TRUE)
-
-library(pbapply)
-library(RejoineR)
 
 library(kyotil)
 library(glue)
 library(glmmTMB) # for fitting weighted lme
 library(WeMix) # for fitting weighted lme, slower than glmmTMB
 
+library(pbapply)
+library(RejoineR)
 source("simTPS.R")
 
 
@@ -29,6 +28,15 @@ joint_df = out$cohort
 joint_df_ph2 = out$ph2
 weights = out$weight$weight
 
+longid <- joint_df_ph2$longitudinal$ID
+nn <- diff(match(unique(longid), longid))
+nn[length(nn) + 1] <- length(longid) - sum(nn)
+wt.sampling.N = rep(weights, nn)
+
+m1 <- glmmTMB(Z ~ 1 + t + (t | ID), family=gaussian, data=joint_df_ph2$longitudinal, 
+              weights=wt.sampling.N)
+
+b1 = fixef(m1)$cond
 
 #' @keywords internal
 prepLongData <- function(long.formula, data, id, time.long) {
@@ -244,55 +252,55 @@ longst <- function(longdat, long.formula, model, longdat2, wt.sampling.N=NULL) {
   
 }
 
-long.formula = Z ~ 1 + t
-surv.formula = Surv(U, delta) ~ 1
-data=joint_df_ph2
-id=joint_df_ph2$subj.col
-time.long=joint_df_ph2$time.col
-
-
-{  
-  # Longitudinal data
-  ldatList <- prepLongData(long.formula, data, id, time.long)
-  longdat <- ldatList$longdat
-  long.data <- ldatList$long.data
-  
-  # Survival data
-  sdatList <- prepSurvData(surv.formula, data, id, time.long)
-  survdat <- sdatList$survdat
-  survdat2 <- sdatList$survdat2
-  p2 <- sdatList$p2
-  compRisk <- sdatList$compRisk
-  
-  # Sort the data
-  sort.dat <- function(longdat, survdat) {
-    longid <- longdat[, 1]
-    nn <- diff(match(unique(longid), longid))
-    nn[length(nn) + 1] <- length(longid) - sum(nn)
-    svec <- rep(survdat[, 2], nn)
-    sort.long <- longdat[order(svec), ]
-    os <- order(survdat[, 2])
-    sort.surv <- survdat[os, ]
-    list(long.s = data.frame(sort.long),
-         surv.s = data.frame(sort.surv),
-         nn = nn)
-  }
-  sort <- sort.dat(longdat, survdat)
-  longdat <- sort$long.s
-  survdat <- sort$surv.s
-  nn <- sort$nn
-}
-
-wt.sampling.N = rep(weights, nn)
-
-ldaests <- longst(longdat,
-                  long.formula,
-                  model = "intslope",
-                  longdat2 = long.data,
-                  wt.sampling.N = wt.sampling.N)
-
-
-b1 <- ldaests$b1[, 1]
+# long.formula = Z ~ 1 + t
+# surv.formula = Surv(U, delta) ~ 1
+# data=joint_df_ph2
+# id=joint_df_ph2$subj.col
+# time.long=joint_df_ph2$time.col
+# 
+# 
+# {  
+#   # Longitudinal data
+#   ldatList <- prepLongData(long.formula, data, id, time.long)
+#   longdat <- ldatList$longdat
+#   long.data <- ldatList$long.data
+#   
+#   # Survival data
+#   sdatList <- prepSurvData(surv.formula, data, id, time.long)
+#   survdat <- sdatList$survdat
+#   survdat2 <- sdatList$survdat2
+#   p2 <- sdatList$p2
+#   compRisk <- sdatList$compRisk
+#   
+#   # Sort the data
+#   sort.dat <- function(longdat, survdat) {
+#     longid <- longdat[, 1]
+#     nn <- diff(match(unique(longid), longid))
+#     nn[length(nn) + 1] <- length(longid) - sum(nn)
+#     svec <- rep(survdat[, 2], nn)
+#     sort.long <- longdat[order(svec), ]
+#     os <- order(survdat[, 2])
+#     sort.surv <- survdat[os, ]
+#     list(long.s = data.frame(sort.long),
+#          surv.s = data.frame(sort.surv),
+#          nn = nn)
+#   }
+#   sort <- sort.dat(longdat, survdat)
+#   longdat <- sort$long.s
+#   survdat <- sort$surv.s
+#   nn <- sort$nn
+# }
+# 
+# wt.sampling.N = rep(weights, nn)
+# 
+# ldaests <- longst(longdat,
+#                   long.formula,
+#                   model = "intslope",
+#                   longdat2 = long.data,
+#                   wt.sampling.N = wt.sampling.N)
+# 
+# 
+# b1 <- ldaests$b1[, 1]
 
 save(b1, file=glue("output/testGlmmTMB_seed{i}.RData"))
 
@@ -315,6 +323,8 @@ if(F)
   
   res=load_simulation_results()
   str(res)
+  
+  # compare with 2.55,-1.46
   rowMeans(res)
   apply(res, 1, sd)
   apply(res, 1, quantile, c(0.025,0.975))

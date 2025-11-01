@@ -1,6 +1,6 @@
 {
   "R": {
-    "Version": "4.4.2",
+    "Version": "4.4.0",
     "Repositories": [
       {
         "Name": "CRAN",
@@ -380,6 +380,47 @@
       "NeedsCompilation": "yes",
       "Repository": "CRAN",
       "Encoding": "UTF-8"
+    },
+    "WeMix": {
+      "Package": "WeMix",
+      "Version": "4.0.3",
+      "Source": "Repository",
+      "Date": "2023-11-02",
+      "Title": "Weighted Mixed-Effects Models Using Multilevel Pseudo Maximum Likelihood Estimation",
+      "Authors@R": "c(person(\"Emmanuel\", \"Sikali\", role=\"pdr\", email = \"Emmanuel.Sikali@ed.gov\"), person(\"Paul\", \"Bailey\", role=c(\"aut\", \"cre\"), email=\"pbailey@air.org\"), person(\"Blue\", \"Webb\", role=\"aut\"), person(\"Claire\", \"Kelley\", role=\"aut\"), person(\"Trang\", \"Nguyen\", role=\"aut\"), person(\"Huade\", \"Huo\", role=\"aut\"), person(\"Steve\",\"Walker\",role=\"cph\",comment=\"lme4pureR PIRLS function\"), person(\"Doug\",\"Bates\",role=\"cph\",comment=\"lme4pureR PIRLS function\"), person(\"Eric\", \"Buehler\", role=\"ctb\"), person(c(\"Christian\", \"Christrup\"), \"Kjeldsen\", role=\"ctb\"))",
+      "Maintainer": "Paul Bailey <pbailey@air.org>",
+      "Depends": [
+        "lme4",
+        "R (>= 3.5.0)"
+      ],
+      "Imports": [
+        "numDeriv",
+        "Matrix (>= 1.5-4.1)",
+        "methods",
+        "minqa",
+        "matrixStats"
+      ],
+      "Suggests": [
+        "testthat",
+        "knitr",
+        "rmarkdown",
+        "withr",
+        "tidyr",
+        "EdSurvey (>= 4.0.0)",
+        "glmmTMB"
+      ],
+      "Description": "Run mixed-effects models that include weights at every level. The WeMix package fits a weighted mixed model, also known as a multilevel, mixed, or hierarchical linear model (HLM). The weights could be inverse selection probabilities, such as those developed for an education survey where schools are sampled probabilistically, and then students inside of those schools are sampled probabilistically. Although mixed-effects models are already available in R, WeMix is unique in implementing methods for mixed models using weights at multiple levels. Both linear and logit models are supported. Models may have up to three levels. Random effects are estimated using the PIRLS algorithm from 'lme4pureR' (Walker and Bates (2013) <https://github.com/lme4/lme4pureR>).",
+      "License": "GPL-2",
+      "VignetteBuilder": "knitr",
+      "ByteCompile": "true",
+      "Note": "This publication was prepared for NCES under Contract No. ED-IES-12-D-0002 with American Institutes for Research. Mention of trade names, commercial products, or organizations does not imply endorsement by the U.S. government.",
+      "RoxygenNote": "7.2.3",
+      "URL": "https://american-institutes-for-research.github.io/WeMix/",
+      "BugReports": "https://github.com/American-Institutes-for-Research/WeMix/issues",
+      "Encoding": "UTF-8",
+      "NeedsCompilation": "no",
+      "Author": "Emmanuel Sikali [pdr], Paul Bailey [aut, cre], Blue Webb [aut], Claire Kelley [aut], Trang Nguyen [aut], Huade Huo [aut], Steve Walker [cph] (lme4pureR PIRLS function), Doug Bates [cph] (lme4pureR PIRLS function), Eric Buehler [ctb], Christian Christrup Kjeldsen [ctb]",
+      "Repository": "CRAN"
     },
     "backports": {
       "Package": "backports",
@@ -1373,6 +1414,39 @@
       "Author": "Stefan Milton Bache [aut, cph] (Original author and creator of magrittr), Hadley Wickham [aut], Lionel Henry [cre], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
       "Maintainer": "Lionel Henry <lionel@posit.co>",
       "Repository": "RSPM"
+    },
+    "matrixStats": {
+      "Package": "matrixStats",
+      "Version": "1.5.0",
+      "Source": "Repository",
+      "Depends": [
+        "R (>= 3.4.0)"
+      ],
+      "Suggests": [
+        "utils",
+        "base64enc",
+        "ggplot2",
+        "knitr",
+        "markdown",
+        "microbenchmark",
+        "R.devices",
+        "R.rsp"
+      ],
+      "VignetteBuilder": "R.rsp",
+      "Title": "Functions that Apply to Rows and Columns of Matrices (and to Vectors)",
+      "Authors@R": "c( person(\"Henrik\", \"Bengtsson\", role=c(\"aut\", \"cre\", \"cph\"), email=\"henrikb@braju.com\"), person(\"Constantin\", \"Ahlmann-Eltze\", role = \"ctb\"), person(\"Hector\", \"Corrada Bravo\", role=\"ctb\"), person(\"Robert\", \"Gentleman\", role=\"ctb\"), person(\"Jan\", \"Gleixner\", role=\"ctb\"), person(\"Peter\", \"Hickey\", role=\"ctb\"), person(\"Ola\", \"Hossjer\", role=\"ctb\"), person(\"Harris\", \"Jaffee\", role=\"ctb\"), person(\"Dongcan\", \"Jiang\", role=\"ctb\"), person(\"Peter\", \"Langfelder\", role=\"ctb\"), person(\"Brian\", \"Montgomery\", role=\"ctb\"), person(\"Angelina\", \"Panagopoulou\", role=\"ctb\"), person(\"Hugh\", \"Parsonage\", role=\"ctb\"), person(\"Jakob Peder\", \"Pettersen\", role=\"ctb\"))",
+      "Author": "Henrik Bengtsson [aut, cre, cph], Constantin Ahlmann-Eltze [ctb], Hector Corrada Bravo [ctb], Robert Gentleman [ctb], Jan Gleixner [ctb], Peter Hickey [ctb], Ola Hossjer [ctb], Harris Jaffee [ctb], Dongcan Jiang [ctb], Peter Langfelder [ctb], Brian Montgomery [ctb], Angelina Panagopoulou [ctb], Hugh Parsonage [ctb], Jakob Peder Pettersen [ctb]",
+      "Maintainer": "Henrik Bengtsson <henrikb@braju.com>",
+      "Description": "High-performing functions operating on rows and columns of matrices, e.g. col / rowMedians(), col / rowRanks(), and col / rowSds().  Functions optimized per data type and for subsetted calculations such that both memory usage and processing time is minimized.  There are also optimized vector-based methods, e.g. binMeans(), madDiff() and weightedMedian().",
+      "License": "Artistic-2.0",
+      "LazyLoad": "TRUE",
+      "NeedsCompilation": "yes",
+      "ByteCompile": "TRUE",
+      "URL": "https://github.com/HenrikBengtsson/matrixStats",
+      "BugReports": "https://github.com/HenrikBengtsson/matrixStats/issues",
+      "RoxygenNote": "7.3.2",
+      "Repository": "RSPM",
+      "Encoding": "UTF-8"
     },
     "mgcv": {
       "Package": "mgcv",
