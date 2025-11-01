@@ -12,7 +12,7 @@ library(RejoineR)
 library(kyotil)
 library(glue)
 library(glmmTMB) # for fitting weighted lme
-# library(WeMix) # for fitting weighted lme, slower than glmmTMB
+library(WeMix) # for fitting weighted lme, slower than glmmTMB
 
 source("simTPS.R")
 
@@ -200,32 +200,40 @@ longst <- function(longdat, long.formula, model, longdat2, wt.sampling.N=NULL) {
   } else {
     
     f1 = as.formula(paste(deparse(long.formula), "+ (", sub("^~\\s*", "", deparse(rf)), ")"))
-    m1 <- glmmTMB(f1, family=gaussian, data=data.frame(longdat2), weights=wt.sampling.N)
-    
-    getVarCov_glmmTMB <- function(model, group = NULL) {
-      vc <- VarCorr(model)$cond
-      if (!is.null(group)) {
-        return(as.matrix(vc[[group]]))
-      }
-      lapply(vc, as.matrix)
-    }
-    
-    q <- dim(vcov(m1)$cond)[1]
-    sigma.u <- getVarCov_glmmTMB(m1, 1)
-    rownames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
-    colnames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
-    if (model == "intslope") {
-      corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
-    } else if (model == "int") {
-      corr <- NA
-    } else if (model == "quad") {
-      stop("Not implemented yet")
-      corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
-    }
-    sigma.z <- sigma(m1)^2
-    ll <- as.numeric(logLik(m1))
-    b1 <- fixef(m1)$cond
-    
+
+    # WeMix slower
+    joint_df_ph2$longitudinal$W1 = wt.sampling.N
+    joint_df_ph2$longitudinal$W2 = 1
+    m3 <- mix(f1, data=joint_df_ph2$longitudinal, weights=c("W1", "W2"))
+    b1 <- m3$coef
+
+  
+  #   m1 <- glmmTMB(f1, family=gaussian, data=data.frame(longdat2), weights=wt.sampling.N)
+  #   
+  #   getVarCov_glmmTMB <- function(model, group = NULL) {
+  #     vc <- VarCorr(model)$cond
+  #     if (!is.null(group)) {
+  #       return(as.matrix(vc[[group]]))
+  #     }
+  #     lapply(vc, as.matrix)
+  #   }
+  #   
+  #   q <- dim(vcov(m1)$cond)[1]
+  #   sigma.u <- getVarCov_glmmTMB(m1, 1)
+  #   rownames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
+  #   colnames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
+  #   if (model == "intslope") {
+  #     corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
+  #   } else if (model == "int") {
+  #     corr <- NA
+  #   } else if (model == "quad") {
+  #     stop("Not implemented yet")
+  #     corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
+  #   }
+  #   sigma.z <- sigma(m1)^2
+  #   ll <- as.numeric(logLik(m1))
+  #   b1 <- fixef(m1)$cond
+
   }
   
   list("b1" = data.frame(b1),
