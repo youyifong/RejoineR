@@ -295,18 +295,19 @@ if(F)
   # load .Rdata files from the output folder and combine into a single vector
   load_simulation_results <- function(output_folder="output") {
     # List all .Rdata files in the output folder
-    rdata_files <- list.files(output_folder, pattern = "\\.Rdata$", full.names = TRUE)
+    rdata_files <- list.files(output_folder, pattern = "\\.RData$", full.names = TRUE)
     
     # Loop through each file and load the data
     sapply (rdata_files, function(file) {
       load(file)  # This will load the data into the environment
       # Assuming each .Rdata file contains a variable named 'result'
-      pvalue
+      b1
     })
   }
   
   res=load_simulation_results()
-  res[res=="<0.001"]="0.001"
-  res=as.numeric(res)
-  mean(res < 0.05)
+  str(res)
+  rowMeans(res)
+  apply(res, 1, sd)
+  apply(res, 1, quantile, c(0.025,0.975))
 }
