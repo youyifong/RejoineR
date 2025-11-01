@@ -113,7 +113,7 @@ Longitudinal_Covariate_func = function(i,
 
 
 ####
-simTPS<-function(n,dWb,dWc,mu.RE,Sigma.RE,sigma2_eps,gammal,gammas,lambda0,beta,m,Tc,lambdaC,mu_visits){
+simTPS<-function(n,dWb,dWc,mu.RE,Sigma.RE,sigma2_eps,gammal,gammas,lambda0,beta,m,Tc,lambdaC,mu_visits,seed){
 
 ##### Function to simulate time to event outcome and case-cohort longitudinal data ####
 ##### 

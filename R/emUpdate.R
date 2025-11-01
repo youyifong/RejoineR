@@ -100,6 +100,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   # main loop over EM iterations begins here
   for (it in 1:max.it) {
     
+    print(c(b1, b2))
+    
     # b2 is hr
     # X2 is covariate of hazard model, which is omitted in Wuflson
     # b2x is linear combination
@@ -114,9 +116,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     DH <- Dnsf * rep(haz, each = ran)
     
     # E-step
-    # main loop over subjects begins here
-    for (i in 1:n) {
-      # i=5 # two time points
+    for (i in 1:n) { # loop over subjects begins here
       
       # r is residue of markers
       rv <- r[(cnn[i] + 1):cnn[i + 1]]
@@ -298,8 +298,6 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       }
     }
     b2 <- b2 - solve(sd, fd)
-    
-    print(c(b1, b2))
     
     para <- data.frame(c(b1, b2, sigma.z, sigma.u))
     if (verbose) {

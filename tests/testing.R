@@ -9,37 +9,38 @@ library(glmmTMB) # for fitting weighted lme
 source("simTPS.R")
 
 
-out=simTPS(n=5000,dWb=0,dWc=2,mu.RE=c(2.55,-1.46),Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),
-           sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),lambda0=0.74,beta=-1,m=200,Tc=1,lambdaC=1,mu_visits=3)
+out=simTPS(n=5000,dWb=0,dWc=2,
+           mu.RE=c(2.55,-1.46),
+           Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),
+           sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),
+           lambda0=0.74,
+           beta=-1,
+           m=400,Tc=1,lambdaC=1,mu_visits=3)
 
 joint_df = out$cohort
-
 joint_df_ph2 = out$ph2
+weights = out$weight$weight
 
-
-# Fit the joint model with the EM algorithm; see Wulfsohn and Tsiatis (1997)
+# fit cohort data
 fit = joint(data = joint_df,
-            long.formula = Z ~ 1 + t,
-            #surv.formula = Surv(U, delta) ~ X1 + X2,
-            surv.formula = Surv(U, delta) ~ 1,
-            model = "intslope")
+  long.formula = Z ~ 1 + t,
+  surv.formula = Surv(U, delta) ~ 1,
+  model = "intslope")
 
-# with sampling weights 
+
+# fit ph2 data with sampling weights 
 fit.ph2.wt = joint(data = joint_df_ph2,
-                   long.formula = Z ~ 1 + t,
-                   #surv.formula = Surv(U, delta) ~ X1 + X2,
-                   surv.formula = Surv(U, delta) ~ 1,
-                   model = "intslope",
-                   wt.sampling = out$weight$weight)
-
+  long.formula = Z ~ 1 + t,
+  surv.formula = Surv(U, delta) ~ 1,
+  model = "intslope",
+  wt.sampling = weights)
 
 
 # fit ph2 data with weights 1
 fit.ph2.no.wt = joint(data = joint_df_ph2,
-                      long.formula = Z ~ 1 + t,
-                      #surv.formula = Surv(U, delta) ~ X1 + X2,
-                      surv.formula = Surv(U, delta) ~ 1,
-                      model = "intslope")
+  long.formula = Z ~ 1 + t,
+  surv.formula = Surv(U, delta) ~ 1,
+  model = "intslope")
 
 
 
