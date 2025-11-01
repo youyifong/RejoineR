@@ -9,7 +9,8 @@ library(glmmTMB) # for fitting weighted lme
 source("simTPS.R")
 
 
-out=simTPS(n=5000,dWb=0,dWc=2,mu.RE=c(2.55,-1.46),Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),lambda0=0.74,beta=-1,m=200,Tc=1,lambdaC=1,mu_visits=3)
+out=simTPS(n=5000,dWb=0,dWc=2,mu.RE=c(2.55,-1.46),Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),
+           sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),lambda0=0.74,beta=-1,m=200,Tc=1,lambdaC=1,mu_visits=3)
 
 joint_df = out$cohort
 
