@@ -286,7 +286,7 @@ ldaests <- longst(longdat,
 
 b1 <- ldaests$b1[, 1]
 
-save(b1, file=glue("output/testGlmmTMB_seed{seed}.RData"))
+save(b1, file=glue("output/testGlmmTMB_seed{i}.RData"))
 
 
 
