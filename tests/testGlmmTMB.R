@@ -33,10 +33,16 @@ nn <- diff(match(unique(longid), longid))
 nn[length(nn) + 1] <- length(longid) - sum(nn)
 wt.sampling.N = rep(weights, nn)
 
-m1 <- glmmTMB(Z ~ 1 + t + (t | ID), family=gaussian, data=joint_df_ph2$longitudinal, 
-              weights=wt.sampling.N)
+# WeMix slower
+joint_df_ph2$longitudinal$W1 = 1
+joint_df_ph2$longitudinal$W2 = wt.sampling.N
+m3 <- mix(Z ~ 1 + t + (t | ID), data=joint_df_ph2$longitudinal, weights=c("W1", "W2"),cWeights=T)
+b1 = m3$coef
 
-b1 = fixef(m1)$cond
+
+# m1 <- glmmTMB(Z ~ 1 + t + (t | ID), family=gaussian, data=joint_df_ph2$longitudinal, 
+#               weights=wt.sampling.N)
+# b1 = fixef(m1)$cond
 
 #' @keywords internal
 prepLongData <- function(long.formula, data, id, time.long) {
