@@ -22,11 +22,11 @@ out=simTPS(n=5000,dWb=0,dWc=2,
            sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),
            lambda0=0.74,
            beta=-1,
-           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=seed)
+           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=i)
 
 joint_df = out$cohort
 joint_df_ph2 = out$ph2
-weights = out$weight$weight
+weights = out$data.weight$weight
 
 longid <- joint_df_ph2$longitudinal$ID
 nn <- diff(match(unique(longid), longid))
@@ -36,6 +36,8 @@ wt.sampling.N = rep(weights, nn)
 # WeMix slower
 joint_df_ph2$longitudinal$W1 = 1
 joint_df_ph2$longitudinal$W2 = wt.sampling.N
+
+
 m3 <- mix(Z ~ 1 + t + (t | ID), data=joint_df_ph2$longitudinal, weights=c("W1", "W2"),cWeights=T)
 b1 = m3$coef
 

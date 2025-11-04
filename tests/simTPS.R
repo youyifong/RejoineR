@@ -143,6 +143,7 @@ simTPS<-function(n,dWb,dWc,mu.RE,Sigma.RE,sigma2_eps,gammal,gammas,lambda0,beta,
 ### Baseline_dat.tps: baseline covariate
 ### data.weight: data for sampling weights
 
+set.seed(seed)
 
 # Generate baseline covariates
 X_mat = MASS::mvrnorm(n = n,
@@ -245,7 +246,12 @@ joint_df.tps = jointdata(longitudinal = Longitudinal_Data_df.tps,
                          time.col = "t")
 
 
-return(list(cohort=joint_df, ph2=joint_df.tps, weight=data.weight))
+return(list(Surv_dat=Surv_df,Longi_dat=Longitudinal_Data_df,Baseline_dat=Baseline_df,
+            Surv_dat.tps=Surv_df.tps,Longi_dat.tps=Longitudinal_Data_df.tps,Baseline_dat.tps=Baseline_df.tps,data.weight=data.weight,
+            cohort=joint_df, ph2=joint_df.tps
+))
+
+
 
 }
 
