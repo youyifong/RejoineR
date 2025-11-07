@@ -1,25 +1,182 @@
+{
 library(pbapply)
 library(RejoineR)
 
 library(kyotil)
 library(glue)
-library(glmmTMB) # for fitting weighted lme
-# library(WeMix) # for fitting weighted lme, slower than glmmTMB
+# library(glmmTMB) # for fitting weighted lme
+library(WeMix) # for fitting weighted lme, slower than glmmTMB
 
 source("simTPS.R")
+}
 
 
+seed=1
 out=simTPS(n=5000,dWb=0,dWc=2,
            mu.RE=c(2.55,-1.46),
            Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),
            sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),
            lambda0=0.74,
            beta=-1,
-           m=400,Tc=1,lambdaC=1,mu_visits=3)
+           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=seed)
 
 joint_df = out$cohort
 joint_df_ph2 = out$ph2
-weights = out$weight$weight
+weights = out$data.weight$weight
+
+# debugging
+{
+  source("../R/joint.R")
+  source("../R/prepLongData.R")
+  source("../R/prepSurvData.R")
+  source("../R/longst.R")
+  source("../R/survst.R")
+  source("../R/utils.R")
+  source("../R/emUpdate.R")
+  
+  gpt <- 3
+  lgpt <- 10
+  max.it <- 200
+  tol <- 0.001
+  loglik=F
+  sepassoc=F
+  
+  data = joint_df_ph2
+  long.formula = Z ~ 1 + t
+  surv.formula = Surv(U, delta) ~ 1
+  model = "intslope"
+  wt.sampling = weights
+}
+
+
+{# code from joint.R before calling emUpdate.R
+{
+  id <- data$subj.col
+  time.long <- data$time.col
+  
+  #**********************************************************
+  # Control parameters
+  #**********************************************************
+  
+  if (missing(gpt)) {
+    gpt <- 3
+  }
+  if (missing(lgpt)) {
+    lgpt <- 10
+  }
+  if (missing(max.it)) {
+    max.it <- 200
+  }
+  if (missing(tol)) {
+    tol <- 0.001
+  }
+  
+  Call <- match.call()
+  
+  if (any(sapply(data$baseline, "class") == "factor")) {
+    data$baseline <- droplevels(data$baseline)
+  }
+}
+
+#**********************************************************
+# Data
+#**********************************************************
+{  
+  # Longitudinal data
+  ldatList <- prepLongData(long.formula, data, id, time.long)
+  longdat <- ldatList$longdat
+  long.data <- ldatList$long.data
+  
+  # Survival data
+  sdatList <- prepSurvData(surv.formula, data, id, time.long)
+  survdat <- sdatList$survdat
+  survdat2 <- sdatList$survdat2
+  p2 <- sdatList$p2
+  compRisk <- sdatList$compRisk
+  
+  # Sort the data
+  sort.dat <- function(longdat, survdat) {
+    longid <- longdat[, 1]
+    nn <- diff(match(unique(longid), longid))
+    nn[length(nn) + 1] <- length(longid) - sum(nn)
+    svec <- rep(survdat[, 2], nn)
+    sort.long <- longdat[order(svec), ]
+    os <- order(survdat[, 2])
+    sort.surv <- survdat[os, ]
+    list(long.s = data.frame(sort.long),
+         surv.s = data.frame(sort.surv),
+         nn = nn)
+  }
+  sort <- sort.dat(longdat, survdat)
+  longdat <- sort$long.s
+  survdat <- sort$surv.s
+  nn <- sort$nn
+}
+
+#**********************************************************
+# Model structure
+#**********************************************************
+
+{
+  if ((model == "int" || model == "quad") && compRisk) {
+    warning("Competing risks models are only fitted with model = 'intslope'")
+    model <- "intslope"
+  }
+  if (model != "intslope" && model != "int" && model != "quad") {
+    stop(paste("Unknown model:", model))
+  }
+  ran <- 2
+  if (model == "int") {
+    ran <- 1
+  }
+  if (model == "quad") {
+    ran <- 3
+  }
+  lat <- ran
+  if (sepassoc && compRisk) {
+    warning("Competing risks models are only fitted with sepassoc = FALSE")
+    sepassoc <- FALSE
+  }
+  if (!sepassoc) {
+    lat <- 1
+  }
+}
+
+if (is.null(wt.sampling)) { 
+  wt.sampling <- rep(1, nrow(survdat))
+  wt.sampling.N = NULL
+} else {
+  wt.sampling.N = rep(wt.sampling, nn)
+}
+
+
+#**********************************************************
+# Inits
+#**********************************************************
+
+# Longitudinal submodel
+ldaests <- longst(longdat,
+                  long.formula,
+                  model,
+                  longdat2 = long.data,
+                  wt.sampling.N)
+
+survests <- survst(survdat,
+                   surv.formula,
+                   survdat2, wt.sampling)
+paraests <- c(ldaests, survests)
+
+# single event time
+sep.ll <- ldaests$log.like + survests$log.like[2]
+sep.loglik <- list(seplhood = sep.ll,
+                   sepy = ldaests$log.like,
+                   sepn = survests$log.like[2])    
+
+loglik = FALSE
+}
+
+# ready to step into emUpdate.R
+
 
 # fit cohort data
 fit = joint(data = joint_df,
@@ -29,7 +186,8 @@ fit = joint(data = joint_df,
 
 
 # fit ph2 data with sampling weights 
-fit.ph2.wt = joint(data = joint_df_ph2,
+fit.ph2.wt = joint(
+  data = joint_df_ph2,
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
   model = "intslope",
@@ -58,178 +216,5 @@ summary(fit.ph2.wt)
 }
 
 
-
-# debugging
-{
-  source("../R/prepLongData.R")
-  source("../R/prepSurvData.R")
-  source("../R/longst.R")
-  source("../R/survst.R")
-  source("../R/utils.R")
-  source("../R/joint.R")
-  source("../R/emUpdate.R")
-  
-  gpt <- 3
-  lgpt <- 10
-  max.it <- 200
-  tol <- 0.001
-  loglik=F
-  sepassoc=F
-  
-}
-
-
-
-# study bias of lme without weights
-
-res = sapply(1:1000, function(i) {
-  set.seed(i)
-  
-  {
-    p.case<-1  ## sampling prob for case
-    p.ctrl<-0.5  ## sampling prob for control
-    
-    ID.case<-Surv_df[Surv_df$delta==1,]$ID
-    ID.ctrl<-Surv_df[Surv_df$delta==0,]$ID
-    
-    oo.case<-rbinom(1:length(ID.case),1,p.case)
-    oo.ctrl<-rbinom(1:length(ID.ctrl),1,p.ctrl)
-    
-    ID.case.s<-ID.case[oo.case==1]
-    ID.ctrl.s<-ID.ctrl[oo.ctrl==1]
-    
-    weight<-c(rep(1/p.case,length(ID.case.s)),rep(1/p.ctrl,length(ID.ctrl.s)))
-    ID.s<-c(ID.case.s,ID.ctrl.s)
-    
-    data.weight<-data.frame(ID=ID.s,weight=weight)
-    
-    oo<-order(ID.s)
-    
-    data.weight<-data.weight[oo,]
-    
-    Surv_df_ph2<-Surv_df[Surv_df$ID%in%data.weight$ID,]
-    Longitudinal_Data_df_ph2<-Longitudinal_Data_df[Longitudinal_Data_df$ID%in%data.weight$ID,]
-    Baseline_df_ph2<-Baseline_df[Baseline_df$ID%in%data.weight$ID,]
-    
-    joint_df_ph2 = jointdata(longitudinal = Longitudinal_Data_df_ph2,
-                             baseline = Baseline_df_ph2,
-                             survival = Surv_df_ph2,
-                             id.col = "ID",
-                             time.col = "t")
-    
-  }
-  
-  {
-    longid <- Longitudinal_Data_df_ph2$ID
-    nn <- diff(match(unique(longid), longid))
-    nn[length(nn) + 1] <- length(longid) - sum(nn)
-    
-    wt.sampling = data.weight$weight
-    wt.sampling.N = rep(wt.sampling, nn)
-    wt.sampling.sqrt = sqrt(wt.sampling.N)
-  }
-  
-  # unweighted models
-  
-  long.start <- nlme::lme(Z ~ 1 + t,
-                          random = ~t | ID,
-                          method = "ML",
-                          data = joint_df_ph2$longitudinal,
-                          na.action = na.omit,
-                          control = nlme::lmeControl(maxIter = 1000,
-                                                     msMaxIter = 1000,
-                                                     opt = "optim",
-                                                     tolerance = 1e-05,
-                                                     msTol = 1e-06))
-  long.start$coefficients$fixed
-  
-  # m2 <- glmmTMB(Z ~ 1 + t + (t | ID), family=gaussian, data=joint_df_ph2$longitudinal)
-  # fixef(m2)$cond
-  # 
-  # weighted models
-  
-  m1 <- glmmTMB(Z ~ 1 + t + (t | ID), family=gaussian, data=joint_df_ph2$longitudinal, weights=wt.sampling.N)
-  fixef(m1)$cond
-  
-  # # WeMix slower
-  # joint_df_ph2$longitudinal$W1 = wt.sampling.N
-  # joint_df_ph2$longitudinal$W2 = 1
-  # m3 <- mix(Z ~ 1 + t + (t | ID), data=joint_df_ph2$longitudinal, weights=c("W1", "W2"))
-  # m3$coef 
-  
-  # # the following method suggested by chatgpt leads to different estimates
-  # # pseudo likelihood method to trick it into using weights
-  # for (v in c("Z","t")) {
-  #   joint_df_ph2$longitudinal[[v]] <- joint_df_ph2$longitudinal[[v]] * wt.sampling.sqrt
-  # }
-  # long.start.w <- nlme::lme(Z ~ 1 + t,
-  #                         random = ~t | ID,
-  #                         method = "ML",
-  #                         data = joint_df_ph2$longitudinal,
-  #                         na.action = na.omit,
-  #                         control = nlme::lmeControl(maxIter = 1000,
-  #                                                    msMaxIter = 1000,
-  #                                                    opt = "optim",
-  #                                                    tolerance = 1e-05,
-  #                                                    msTol = 1e-06))
-  # long.start.w$coefficients$fixed
-  
-})
-rowMeans(res)
-
-
-save(fit, file=paste("~/TND/Result2025/outT2a_",seed,".Rdata",sep=''))
-
-
-
-
-{
-# library(RejoineR)
-data(heart.valve)
-heart.surv <- UniqueVariables(heart.valve,
-                              var.col = c("fuyrs", "status"),
-                              id.col = "num")
-heart.long <- heart.valve[, c("num", "time", "log.lvmi")]
-heart.cov <- UniqueVariables(heart.valve, 
-                             c("age", "hs", "sex"), 
-                             id.col = "num")
-heart.valve.jd <- jointdata(longitudinal = heart.long, 
-                            baseline = heart.cov, 
-                            survival = heart.surv, 
-                            id.col = "num", 
-                            time.col = "time")
-
-
-data = heart.valve.jd
-long.formula = log.lvmi ~ 1 + time + hs 
-surv.formula = Surv(fuyrs, status) ~ hs
-model = "intslope"
-sepassoc = FALSE; longsep = FALSE; survsep = FALSE; verbose = FALSE
-
-
-source("../R/prepLongData.R")
-source("../R/prepSurvData.R")
-source("../R/longst.R")
-source("../R/survst.R")
-source("../R/utils.R")
-source("../R/joint.R")
-source("../R/emUpdate.R")
-
-gpt <- 3
-lgpt <- 10
-max.it <- 200
-tol <- 0.001
-loglik=F
-sepassoc=F
-} 
-
-# ready to step into joint.R and then emUpdate.R
-
-fit <- joint(data = heart.valve.jd,
-             long.formula = log.lvmi ~ 1 + time + hs,
-             surv.formula = Surv(fuyrs, status) ~ hs,
-             model = "intslope",
-             verbose=T)
-summary(fit)
 
 

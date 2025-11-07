@@ -100,9 +100,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   # main loop over EM iterations begins here
   for (it in 1:max.it) {
     
+    # b1 is marker model coef, b2 is hazard model coef, i.e. hr
     print(c(b1, b2))
     
-    # b2 is hr
+    {
     # X2 is covariate of hazard model, which is omitted in Wuflson
     # b2x is linear combination
     # eb2x is exp(b2x)
@@ -110,19 +111,25 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       b2x <- X2 %*% b2[1:p2]
     }
     eb2x <- exp(b2x)
+    
+    # sigma.z is residual variance
     sigma.zi <- sigma.z * Inn
+    
+    # sigma.u is variance-covariance of intercept and slope random effects
     cov <- sigma.u %*% Dtt
     tcov <- Dtt2 %*% sigma.u
+    
     DH <- Dnsf * rep(haz, each = ran)
+    }
     
     # E-step
     for (i in 1:n) { # loop over subjects begins here
       
-      # r is residue of markers
+      # r is residue of marker model
       rv <- r[(cnn[i] + 1):cnn[i + 1]]
       ttv <- Dtt2[(cnn[i] + 1):cnn[i + 1], ]
       
-      # variance of joint distr of Z_i and theta_i
+      # W is the vcov matrix of {Z_i, theta_i}
       W21 <- cov[, (cnn[i] + 1):cnn[i + 1]]
       W12 <- tcov[(cnn[i] + 1):cnn[i + 1], ]
       if (model == "int") {
@@ -165,14 +172,13 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
         egDUs <- exp(newu %*% (Dst[i, ] * b2[(p2 + 1):(p2 + lat)]) + b2x[i, ]) * haz[rs[i]]
       }
       
-      # egDUsf is exp(\beta (\theta_0' + \theta_1' u))
       # ess is the third term in the last equation of Wulfson (b2x is omitted in Wulfson)
+      # exp(\beta (\theta_0' + \theta_1' u))
       egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)]))
       ess <- exp(-(eb2x[i, ] * egDUsf) %*% haz[1:rs[i]])
       
       # f is the E_i density with Gaussian quad: f(X,Delta,theta_i|Z,t,\hat{Omiga})      
       # den is f(X,Delta|Z,t,\hat{Omiga})
-      # the last two terms in last equation in Wulfson. 
       f <- egDUs * ess * w
       den <- sum(f)
       
@@ -201,6 +207,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
             rowSums(crossprod(newu2[, (ran + 1):sum(1:ran)] * f[, 1], C) *
                       Dsfc[, 1:rs[i]] * DH[, 1:rs[i]]) / den
         }
+      
       }
 
       # calculate the log-likelihood
@@ -237,7 +244,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     }
     
     # b1: fixed effects of longitudinal model
-    # this step differs from Wulfson (3.1), but Wulfson has no other covariates !!!
+    # this step differs from Wulfson (3.1), but Wulfson has no other covariates
     b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (Y - Ut)))
     
     # sigma.z: noise variance

@@ -45,32 +45,57 @@ longst <- function(longdat, long.formula, model, longdat2, wt.sampling.N=NULL) {
 
   } else {
     
-    f1 = as.formula(paste(deparse(long.formula), "+ (", sub("^~\\s*", "", deparse(rf)), ")"))
-    m1 <- glmmTMB(f1, family=gaussian, data=data.frame(longdat2), weights=wt.sampling.N)
-
-    getVarCov_glmmTMB <- function(model, group = NULL) {
-      vc <- VarCorr(model)$cond
-      if (!is.null(group)) {
-        return(as.matrix(vc[[group]]))
-      }
-      lapply(vc, as.matrix)
-    }
+    # WeMix, slower but more accurate
+    longdat2$W1 = 1
+    longdat2$W2 = wt.sampling.N
     
-    q <- dim(vcov(m1)$cond)[1]
-    sigma.u <- getVarCov_glmmTMB(m1, 1)
+    f1 = as.formula(paste(deparse(long.formula), "+ (", sub("^~\\s*", "", deparse(rf)), ")"))
+    m3 <- mix(f1, data=longdat2, weights=c("W1", "W2"),cWeights=T)
+
+    q <- length(m3$coef)
+    
+    sigma.u <- m3$varVC[[colnames(longdat)[1]]]
     rownames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
     colnames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
     if (model == "intslope") {
-      corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
+      corr <- sigma.u[1,2]/sqrt(sigma.u[1,1] * sigma.u[2,2])
     } else if (model == "int") {
       corr <- NA
     } else if (model == "quad") {
       stop("Not implemented yet")
-      corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
     }
-    sigma.z <- sigma(m1)^2
-    ll <- as.numeric(logLik(m1))
-    b1 <- fixef(m1)$cond
+    sigma.z <- m3$vars["Residual"]
+    ll <- as.numeric(m3$lnl)
+    b1 <- m3$coef
+
+    
+    # glmmTMB
+    # f1 = as.formula(paste(deparse(long.formula), "+ (", sub("^~\\s*", "", deparse(rf)), ")"))
+    # m1 <- glmmTMB(f1, family=gaussian, data=data.frame(longdat2), weights=wt.sampling.N)
+    # 
+    # getVarCov_glmmTMB <- function(model, group = NULL) {
+    #   vc <- VarCorr(model)$cond
+    #   if (!is.null(group)) {
+    #     return(as.matrix(vc[[group]]))
+    #   }
+    #   lapply(vc, as.matrix)
+    # }
+    # 
+    # q <- dim(vcov(m1)$cond)[1]
+    # sigma.u <- getVarCov_glmmTMB(m1, 1)
+    # rownames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
+    # colnames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
+    # if (model == "intslope") {
+    #   corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
+    # } else if (model == "int") {
+    #   corr <- NA
+    # } else if (model == "quad") {
+    #   stop("Not implemented yet")
+    #   corr <- attr(VarCorr(m1)$cond[[1]], "correlation")[1,2]
+    # }
+    # sigma.z <- sigma(m1)^2
+    # ll <- as.numeric(logLik(m1))
+    # b1 <- fixef(m1)$cond
     
   }
   

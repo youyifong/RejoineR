@@ -1,0 +1,71 @@
+args <- commandArgs(trailingOnly = TRUE)
+print(args)
+i=as.integer(args[1])
+
+set.seed(i)
+
+dir.create("output", showWarnings = FALSE, recursive=TRUE)
+
+library(kyotil)
+library(glue)
+library(glmmTMB) # for fitting weighted lme
+library(WeMix) # for fitting weighted lme, slower than glmmTMB
+
+library(pbapply)
+library(RejoineR)
+source("simTPS.R")
+
+
+out=simTPS(n=5000,dWb=0,dWc=2,
+           mu.RE=c(2.55,-1.46),
+           Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),
+           sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),
+           lambda0=0.74,
+           beta=-1,
+           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=i)
+
+joint_df = out$cohort
+joint_df_ph2 = out$ph2
+weights = out$data.weight$weight
+
+longid <- joint_df_ph2$longitudinal$ID
+nn <- diff(match(unique(longid), longid))
+nn[length(nn) + 1] <- length(longid) - sum(nn)
+wt.sampling.N = rep(weights, nn)
+
+# WeMix slower
+joint_df_ph2$longitudinal$W1 = 1
+joint_df_ph2$longitudinal$W2 = wt.sampling.N
+
+
+m3 <- mix(Z ~ 1 + t + (t | ID), data=joint_df_ph2$longitudinal, weights=c("W1", "W2"),cWeights=T)
+b1 = m3$coef
+
+
+save(b1, file=glue("output/test_seed{i}.RData"))
+
+
+
+if(F) 
+{
+  # load .Rdata files from the output folder and combine into a single vector
+  load_simulation_results <- function(output_folder="output") {
+    # List all .Rdata files in the output folder
+    rdata_files <- list.files(output_folder, pattern = "\\.RData$", full.names = TRUE)
+    
+    # Loop through each file and load the data
+    sapply (rdata_files, function(file) {
+      load(file)  # This will load the data into the environment
+      # Assuming each .Rdata file contains a variable named 'result'
+      b1
+    })
+  }
+  
+  res=load_simulation_results()
+  str(res)
+  
+  # compare with 2.55,-1.46
+  rowMeans(res)
+  apply(res, 1, sd)
+  apply(res, 1, quantile, c(0.025,0.975))
+}
