@@ -1,10 +1,10 @@
 args <- commandArgs(trailingOnly = TRUE)
 print(args)
-i=as.integer(args[1])
+if(length(args)==0) i=1 else i=as.integer(args[1])
 
 set.seed(i)
 
-dir.create("output", showWarnings = FALSE, recursive=TRUE)
+dir.create("output/test_joint", showWarnings = FALSE, recursive=TRUE)
 
 library(kyotil)
 library(glue)
@@ -42,7 +42,7 @@ param = c(unlist(fit.ph2.wt$coefficients$fixed),
           sigma.z = fit.ph2.wt$sigma.z, 
           sigma.u = fit.ph2.wt$sigma.u)
 
-save(param, file=glue("output/test_joint_seed{i}.RData"))
+save(param, file=glue("output/test_joint/seed{i}.RData"))
 
 
 # analyze simulation results

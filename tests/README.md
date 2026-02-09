@@ -4,9 +4,7 @@
 ## Setup
 
 ```{bash}
-ml R/4.4.2-gfbf-2024a
-# ml NLopt/2.7.1-GCCcore-13.3.0 # required for glmmTMB to run
-# ml ICU/75.1-GCCcore-13.3.0 # only needed for installation
+ml fhR/4.4.1-foss-2023b # this loads additional modules needed for lme4
 ```
 
 To run test code, enter the tests dir in the RejoineR repo. Update the RejoineR package if needed:
@@ -16,7 +14,7 @@ Sys.setenv(GITHUB_PAT = "xxx")
 renv::install("youyifong/RejoineR")
 ```
 
-Batch run jobs.
+Batch run jobs. (Don't make test_run.sh executable - it messes up git.)
 ```{bash}
 bash test_run.sh
 ```
