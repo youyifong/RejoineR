@@ -1,12 +1,17 @@
 #' @keywords internal
 #' @importFrom statmod gauss.quad.prob
+#' Modified by YF. Variable names are matched to Ying's latex, e.g. the observed marker Y is renamed to X
+ 
 emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
-                   paraests, gpt, max.it, tol, loglik, verbose) {
+                   paraests, gpt, max.it, tol, loglik, verbose) 
+{
 
-  {
+ {
   id <- longdat[, 1]
-  Y <- longdat[, 2]
+  # X is the observerd marker. It is called Y in the original version of the code. Renamed to match Ying latex doc
+  X <- longdat[, 2] # colname Z
   tt <- longdat[, 3]
+  # X1 is the design matrix of the marker model: intercept, t, demographical variables
   X1 <- as.matrix(longdat[, 4:dim(longdat)[2]])
   n <- length(survdat[, 2])
   s <- survdat[, 2]
@@ -21,22 +26,30 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   } else {
     b2x <- matrix(0, n, 1)
   }
+  
   b1 <- paraests$b1[, 1]
   
-  # V, variance matrix of random effects
+  # V, vcov matrix of random effects, 2x2 for intslope model
   sigma.u <- paraests$sigma.u
-  
   tsigu <- t(sigma.u)
+  
+  # sigma.z, residual variance of marker model
   sigma.z <- paraests$sigma.z
+  
+  # hr
   if (loglik) {
     b2 <- paraests$b2[, 1]
   } else {
     b2 <- c(paraests$b2, rep(0, lat))
   }
-  # baseline hazard parameters
+  
+  # baseline hazard function
   haz <- paraests$haz
+  # failure times
   sf <- paraests$sf
+  # risk set mapping, mapping each observation to the last event interval before or at its time
   rs <- paraests$rs
+  # Number of (weighted) events at each failure time
   nev <- paraests$nev
   
   # computes number of measurements per subject
@@ -48,11 +61,11 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   wt.sampling.N = rep(wt.sampling, nn)
   wt.sampling.sqrt = sqrt(wt.sampling.N)
   
+  # Gaussian quadrature nodes and weights
   g <- statmod::gauss.quad.prob(gpt, "normal", sigma = sqrt(0.5))
   ab <- g$nodes
   w <- g$weights * sqrt(pi)
-  
-  gmat <- matrix(0, gpt^ran, ran)
+  gmat <- matrix(0, gpt^ran, ran)   # ran is the number of random effects
   gmat[, 1] <- rep(ab, each = gpt^(ran - 1))
   if (model != "int") {
     gmat[, 2] <- rep(ab, gpt)
@@ -63,7 +76,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     w <- as.vector(w %x% g$weights * sqrt(pi))
   }
   
-  # u is random effect
+  # U is n x ran random effect matrix, each row contains theta_i^01
   EU <- matrix(0, n, ran)
   # each row of EUU is: u1^2, u2^2, u1u2
   EUU <- matrix(0, n, sum(1:ran))
@@ -71,25 +84,26 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   EexpU <- matrix(0, n, length(haz))
   EUexpU <- matrix(0, n, ran)
   EUUexpU <- matrix(0, n, sum(1:ran))
-  r <- Y - X1 %*% b1
   
-  Dtt <- getD(ran, tt)
-  Dtt2 <- t(Dtt)
+  r <- X - X1 %*% b1
+  
+  Dtt <- getD(ran, tt) # 2xN matrix, first row is 1, second row is time in the longdat
+  Dtt2 <- t(Dtt) # Nx2 matrix, first col is 1, second col is time in the longdat
   if (model != "int") {
-    Dttc <- t(getD(sum(1:ran) - ran, tt)) * tt
+    Dttc <- t(getD(sum(1:ran) - ran, tt)) * tt # for intslope, this is same as N x 1 matrix with tt
   }
   
-  Ds <- getD(ran, s)
-  Dst <- t(Ds)
-  Dsf <- getD(ran, sf)
+  Ds <- getD(ran, s) # matrix of 2 rows, first row is 1, second row is time in survdat
+  Dst <- t(Ds)       # matrix of 2 cols, first col is 1, second col is time in survdat
+  Dsf <- getD(ran, sf) # matrix of 2 rows, first row is 1, second row is failure times
   Dsf2 <- Dsf^2
-  Dsfc <- t(t(Dsf) * sf)
-  Dnsf <- matrix(1, ran, length(sf))
+  Dsfc <- t(t(Dsf) * sf) # matrix of 2 rows, first row is failure times, second row is failure times squared
+  Dnsf <- matrix(1, ran, length(sf)) # matrix of 2xnf (number of failure times), all 1s
   
-  s1 <- rep(1:(ran - 1), (ran - 1):1)
-  s2 <- sequence((ran - 1):1) + rep(1:(ran - 1), (ran - 1):1)
-  cnn <- c(0, cumsum(nn))
-  Inn <- diag(max(nn))
+  s1 <- rep(1:(ran - 1), (ran - 1):1) # 1
+  s2 <- sequence((ran - 1):1) + rep(1:(ran - 1), (ran - 1):1) # 2
+  cnn <- c(0, cumsum(nn)) # cumulative number of measurements per subject
+  Inn <- diag(max(nn)) # a identity matrix of size max number of measurements per subject
   conv <- FALSE
   if (loglik) {
     l1 <- 0
@@ -100,8 +114,9 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   # main loop over EM iterations begins here
   for (it in 1:max.it) {
     
-    # b1 is marker model coef, b2 is hazard model coef, i.e. hr
-    print(c(b1, b2))
+    if (verbose) {
+      myprint(it, c(b1), b2, sigma.z, c(sigma.u)) 
+    }
     
     {
     # X2 is covariate of hazard model, which is omitted in Wuflson
@@ -115,28 +130,32 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     # sigma.z is residual variance
     sigma.zi <- sigma.z * Inn
     
-    # sigma.u is variance-covariance of intercept and slope random effects
+    # sigma.u is W22, the variance-covariance of intercept and slope random effects
     cov <- sigma.u %*% Dtt
     tcov <- Dtt2 %*% sigma.u
     
-    DH <- Dnsf * rep(haz, each = ran)
+    DH <- Dnsf * rep(haz, each = ran) # matrix of 2 x nf, each row is haz
     }
     
-    # E-step
-    for (i in 1:n) { # loop over subjects begins here
+    
+    #### E-step, one big loop over subjects
+    for (i in 1:n) { 
+      
+      markers_i <- (cnn[i] + 1):cnn[i + 1]
       
       # r is residue of marker model
-      rv <- r[(cnn[i] + 1):cnn[i + 1]]
-      ttv <- Dtt2[(cnn[i] + 1):cnn[i + 1], ]
+      rv <- r[markers_i] # k vector, residue for subject i
+      ttv <- Dtt2[markers_i, ] # kx2 matrix, first col is 1, second col is marker time
       
-      # W is the vcov matrix of {Z_i, theta_i}
-      W21 <- cov[, (cnn[i] + 1):cnn[i + 1]]
-      W12 <- tcov[(cnn[i] + 1):cnn[i + 1], ]
+      # W = [W11, W12, W21, W22] is the vcov matrix of {Z_i, theta_i}
+      W21 <- cov[, markers_i]
+      W12 <- tcov[markers_i, ]
       if (model == "int") {
         W11 <- tcrossprod(ttv, W21) + sigma.zi[1:nn[i], 1:nn[i]]
       } else {
         W11 <- ttv %*% W21 + sigma.zi[1:nn[i], 1:nn[i]]
       }
+      # W22 is sigma.u
       
       if (nn[i] == 1) {
         W3 <- W12 / as.vector(W11)
@@ -147,18 +166,19 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
         }
         cm <- matrix(W3 * rv, gpt^ran, ran, byrow = TRUE)
       } else {
-        W3 <- solve(W11, W12)
-        # cvch is Cholesky factor (sq rt) of conditional variance, W22 - W21 W11^{-1} W12 = W_Z
-        # dim: 2x2
+        # W3 = W11^{-1} W12, used in conditional mean and variance 
+        W3 <- solve(W11, W12) 
+        # cm is conditional mean
+        cm <- matrix(rv %*% W3, gpt^ran, ran, byrow = TRUE)
+        # cvch is W_Zi, conditional variance square rooted (Cholesky)
         if (model == "int") {
           cvch <- sqrt((sigma.u - W21 %*% W3) * 2)
         } else {
           cvch <- chol((sigma.u - W21 %*% W3) * 2)
         }
-        cm <- matrix(rv %*% W3, gpt^ran, ran, byrow = TRUE)
       }
       
-      # newu is theta prime. 9x2 (9 is the number of grid points)
+      # newu is theta' (dim 9x2), the transformed version of theta in Gaussian quadrature
       newu <- gmat %*% cvch + cm
       newu2 <- newu^2
       if (model != "int") {
@@ -166,20 +186,20 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       }
       
       # egDUs is the second term in the last equation of Wulfson (b2x is omitted in Wulfson)
-      # b2[(p2 + 1):(p2 + lat)] is \beta in Wulfson
       egDUs <- 1
       if (cen[i] == 1) {
-        egDUs <- exp(newu %*% (Dst[i, ] * b2[(p2 + 1):(p2 + lat)]) + b2x[i, ]) * haz[rs[i]]
+        egDUs <- exp(newu %*% (Dst[i, ] * b2[(p2 + 1):(p2 + lat)]) + b2x[i, ]) * haz[rs[i]] 
+        # b2[(p2 + 1):(p2 + lat)] is \beta in Wulfson
       }
       
       # ess is the third term in the last equation of Wulfson (b2x is omitted in Wulfson)
-      # exp(\beta (\theta_0' + \theta_1' u))
-      egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)]))
+      egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)])) # exp(\beta (\theta_0' + \theta_1' u))
       ess <- exp(-(eb2x[i, ] * egDUsf) %*% haz[1:rs[i]])
       
-      # f is the E_i density with Gaussian quad: f(X,Delta,theta_i|Z,t,\hat{Omiga})      
-      # den is f(X,Delta|Z,t,\hat{Omiga})
+      # f is the E_i density with Gaussian quad: f(T,Delta,theta_i|X,t,\hat{Omiga})      
       f <- egDUs * ess * w
+      
+      # den is f(T,Delta|X,t,\hat{Omiga})
       den <- sum(f)
       
       # cond mean of random effects
@@ -192,9 +212,12 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       EexpU[i, 1:rs[i]] <- f[, 1] %*% C / den
       
       if (model == "int") {
+        
         EUexpU[i, 1] <- sum(f[, 1] %*% (newu[, 1] * C) * haz[1:rs[i]]) / den
         EUUexpU[i, 1] <- sum(f[, 1] %*% (newu[, 1]^2 * C) * haz[1:rs[i]]) / den
-      } else {
+        
+      } else { # model is intslope
+        
         EUexpU[i, 1:ran] <- rowSums(crossprod(newu * f[, 1], C) *
                                       Dsf[, 1:rs[i]] * DH[, 1:rs[i]]) / den
         EUUexpU[i, 1:ran] <- rowSums(crossprod(newu2[, 1:ran] * f[, 1], C) *
@@ -224,53 +247,60 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     } # end loop over subjects
 
     
-    ####################### M-step
+    #### M-step
+    parac <- data.frame(c(
+      b1, # marker model coefficient. WT (3.1) (WT stands for Woflson & Tsiatis)
+      b2, # hazard model coefficient. Newton Raphson
+      sigma.z, # marker model error variance. WT (3.3)
+      sigma.u  # random effects variance-covariance matrix. WT (3.2)
+    ))
     
-    # b1: marker model coefficient. Wulfson (3.1)
-    # b2: hazard model coefficient. Newton Raphson
-    # sigma.z: marker model error variance. Wulfson (3.3)
-    # sigma.u: random effects variance-covariance matrix. Wulfson (3.2)
-    parac <- data.frame(c(b1, b2, sigma.z, sigma.u))
-    
+    {
     EexpUi <- colSums(t(EexpU) * haz)
-    
     EUmat <- apply(EU, 2, rep, nn)
     EUUmat <- apply(EUU, 2, rep, nn)
-    Ut <- rowSums(EUmat * Dtt2)
+    Ut <- rowSums(EUmat * Dtt2) # \theta_{0i}+\theta_{1i}t_{ij}, Nx1
     UUt <- rowSums(EUUmat[, 1:ran] * Dtt2^2)
     UUt2 <- 0
-    if (model != "int") {
-      UUt2 <- rowSums(EUUmat[, (ran + 1):sum(1:ran)] * Dttc)
+    if (model != "int") UUt2 <- rowSums(EUUmat[, (ran + 1):sum(1:ran)] * Dttc)
     }
     
-    # b1: fixed effects of longitudinal model
-    # this step differs from Wulfson (3.1), but Wulfson has no other covariates
-    b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (Y - Ut)))
+    
+    # \hat{b1}
+    # this step differs from Wulfson (3.1) because Wulfson has no other covariates
+    b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (X - Ut)))
     
     # sigma.z: noise variance
-    r <- Y - X1 %*% b1
+    r <- X - X1 %*% b1
     sigma.z <- sum(wt.sampling.N*(r^2 - 2 * r * Ut + UUt + 2 * UUt2)) / sum(wt.sampling.N)
     
     # sigma.u: random effects covariance
-    diag(sigma.u) <- colMeans(EUU * wt.sampling)[1:ran]
+    diag(sigma.u) <- colSums(EUU * wt.sampling)[1:ran] / sum(wt.sampling)
     if (model != "int") {
-      sigma.u[lower.tri(sigma.u)] <- colMeans(EUU * wt.sampling)[-(1:ran)]
+      sigma.u[lower.tri(sigma.u)] <- colSums(EUU * wt.sampling)[-(1:ran)] / sum(wt.sampling)
       # copy lower triangle to upper triangle
       sigma.u[upper.tri(sigma.u)] <- t(sigma.u)[upper.tri(sigma.u)]
     }
     
     # baseline hazard
+    # nev is from survst, and takes wt.sampling into account
     haz <- nev / colSums(EexpU * eb2x[, 1] * wt.sampling)
     
     # b2: hazard ratios
+    
+    # fd is score
     fd <- vector("numeric", p2 + ran)
-    sd <- matrix(0, p2 + ran, p2 + ran)
     fd[(p2 + 1):(p2 + ran)] <- colSums(cen * (EU * t(Ds)) * wt.sampling) - colSums(eb2x[, 1] * EUexpU * wt.sampling)
+    
+    # sd is information matrix
+    sd <- matrix(0, p2 + ran, p2 + ran)
     if (model != "int") {
       inds1 <- (p2 + 1):(p2 + ran)
       inds2 <- upper.tri(sd[(p2 + 1):(p2 + ran), inds1])
       sd[inds1, inds1][inds2] <- -colSums(eb2x[, 1] * 0.5 * EUUexpU * wt.sampling)[(ran + 1):sum(1:ran)]
     }
+    
+    # further processing if there are covariates
     if (p2 > 0) {
       fd[1:p2] <- c(colSums(((cen * X2) - (X2 * eb2x[, 1] * EexpUi)) * wt.sampling))
       sd[(1:p2), (p2 + 1):(p2 + ran)] <- (-t(X2) * wt.sampling) %*% (eb2x[, 1] * EUexpU)
@@ -287,6 +317,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       diag(sd[(p2 + 1):(p2 + ran), (p2 + 1):(p2 + ran)]) <-
         -colSums(eb2x[, 1] * EUUexpU * wt.sampling)[1:ran]
     }
+    
+    # separate association, default is False
     if (!sepassoc) {
       if (model == "int") {
         fd <- fd
@@ -307,10 +339,6 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     b2 <- b2 - solve(sd, fd)
     
     para <- data.frame(c(b1, b2, sigma.z, sigma.u))
-    if (verbose) {
-      print(paste("Iter:", it))
-      print(as.numeric(c(b1, b2, sigma.z, sigma.u)))
-    }
     dd <- abs(parac - para) # differences in parameter estimates between iterations
     
     if (max(dd) < tol) {

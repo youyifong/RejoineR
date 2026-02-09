@@ -1,6 +1,6 @@
+# working dir is the folder containing this file
 {
 library(pbapply)
-library(RejoineR)
 
 library(kyotil)
 library(glue)
@@ -10,21 +10,30 @@ library(WeMix) # for fitting weighted lme, slower than glmmTMB
 source("simTPS.R")
 }
 
+library(RejoineR)
+
 
 seed=1
 out=simTPS(n=5000,dWb=0,dWc=2,
            mu.RE=c(2.55,-1.46),
-           Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2),byrow=T,nrow=2),
-           sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),
+           Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2), # 0.0841 0.300
+                           byrow=T,nrow=2),
+           sigma2_eps=0.145^2, # 0.0210
+           gammal=c(0,0),gammas=c(0,0),
            lambda0=0.74,
            beta=-1,
+           
            m=400,Tc=1,lambdaC=1,mu_visits=3, seed=seed)
 
 joint_df = out$cohort
 joint_df_ph2 = out$ph2
 weights = out$data.weight$weight
 
-# debugging
+
+# code from joint.R before calling emUpdate.R
+# first pass, there are no demographics variables
+{
+
 {
   source("../R/joint.R")
   source("../R/prepLongData.R")
@@ -42,14 +51,13 @@ weights = out$data.weight$weight
   sepassoc=F
   
   data = joint_df_ph2
-  long.formula = Z ~ 1 + t
-  surv.formula = Surv(U, delta) ~ 1
+  long.formula = Z ~ 1 + t + X1 # marker model
+  surv.formula = Surv(U, delta) ~ 1 + X1
   model = "intslope"
   wt.sampling = weights
 }
 
 
-{# code from joint.R before calling emUpdate.R
 {
   id <- data$subj.col
   time.long <- data$time.col
@@ -113,10 +121,7 @@ weights = out$data.weight$weight
   nn <- sort$nn
 }
 
-#**********************************************************
 # Model structure
-#**********************************************************
-
 {
   if ((model == "int" || model == "quad") && compRisk) {
     warning("Competing risks models are only fitted with model = 'intslope'")
@@ -164,6 +169,7 @@ ldaests <- longst(longdat,
 survests <- survst(survdat,
                    surv.formula,
                    survdat2, wt.sampling)
+
 paraests <- c(ldaests, survests)
 
 # single event time
@@ -173,17 +179,19 @@ sep.loglik <- list(seplhood = sep.ll,
                    sepn = survests$log.like[2])    
 
 loglik = FALSE
+
 }
 
 # ready to step into emUpdate.R
 
 
 # fit cohort data
-fit = joint(data = joint_df,
+fit = joint(
+  data = joint_df,
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
-  model = "intslope")
-
+  model = "intslope",
+  verbose=T)
 
 # fit ph2 data with sampling weights 
 fit.ph2.wt = joint(
@@ -191,16 +199,17 @@ fit.ph2.wt = joint(
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
   model = "intslope",
-  wt.sampling = weights)
-
+  wt.sampling = weights,
+  tol=1e-4,
+  verbose=T)
 
 # fit ph2 data with weights 1
-fit.ph2.no.wt = joint(data = joint_df_ph2,
+fit.ph2.no.wt = joint(
+  data = joint_df_ph2,
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
-  model = "intslope")
-
-
+  model = "intslope",
+  verbose=T)
 
 summary(fit)
 summary(fit.ph2.no.wt)

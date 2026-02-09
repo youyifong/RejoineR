@@ -2,29 +2,44 @@
 survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   
   survdat2 <- survdat2[order(survdat2[, 2]), ]
+  # add wt.sampling to survdat2 before calling coxph
+  survdat2$wt.sampling <- wt.sampling
+  
   n <- length(survdat[, 2])
   s <- survdat[, 2]
   cen <- survdat[, 3]
+  
+  # seems to be forcing the first record to an event
   cen[1] <- 1
   survdat[1, 3] <- 1
   survdat2[1, 3] <- 1
+  
+  # number of covariates
   p2 <- dim(survdat)[2] - 3
   
-  # add wt.sampling to survdat2 before calling coxph
-  survdat2$wt.sampling <- wt.sampling
   surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling,  model=TRUE)
+  
   surv.start.f <- survival::survfit(surv.start)
+  
+  # vector of unique event times  
   sf <- surv.start.f$time[surv.start.f$n.event != 0]
+  # number of unique event times
   nf <- length(sf)
+  # number of events at each unique event time
   nev <- surv.start.f$n.event[surv.start.f$n.event != 0]
+  
+  # a mapping from observation/time index → preceding event index
+  rs <- rep(1:nf, c(diff(match(sf, s)), n + 1 - match(sf, s)[nf]))
+  
   if (p2 > 0) {
     haz <- survival::coxph.detail(surv.start)$hazard
   } else {
     haz <- (surv.start.f$n.event) / (surv.start.f$n.risk)
     haz <- haz[surv.start.f$n.event > 0]
   }
-  rs <- rep(1:nf, c(diff(match(sf, s)), n + 1 - match(sf, s)[nf]))
+  
   b2 <- coef(surv.start)
+  
   ll <- surv.start$loglik - sum(cen)
   
   out <- list(

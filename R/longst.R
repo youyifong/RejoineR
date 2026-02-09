@@ -52,11 +52,9 @@ longst <- function(longdat, long.formula, model, longdat2, wt.sampling.N=NULL) {
     f1 = as.formula(paste(deparse(long.formula), "+ (", sub("^~\\s*", "", deparse(rf)), ")"))
     m3 <- mix(f1, data=longdat2, weights=c("W1", "W2"),cWeights=T)
 
-    q <- length(m3$coef)
-    
     sigma.u <- m3$varVC[[colnames(longdat)[1]]]
-    rownames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
-    colnames(sigma.u) <- paste("U_", 0:(q - 1), sep = "")
+    rownames(sigma.u) <- paste("U_", 0:(nrow(sigma.u)-1), sep = "")
+    colnames(sigma.u) <- paste("U_", 0:(nrow(sigma.u)-1), sep = "")
     if (model == "intslope") {
       corr <- sigma.u[1,2]/sqrt(sigma.u[1,1] * sigma.u[2,2])
     } else if (model == "int") {
