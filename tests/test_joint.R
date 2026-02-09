@@ -33,7 +33,7 @@ fit.ph2.wt = joint(
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
   model = "intslope",
-  wt.sampling = weights,
+  # wt.sampling = weights,
   tol=1e-3,
   verbose=T)
 
@@ -49,23 +49,25 @@ save(param, file=glue("output/test_joint/seed{i}.RData"))
 if(F) 
 {
   # load .Rdata files from the output folder and combine into a single vector
-  load_simulation_results <- function(output_folder="output") {
+  load_simulation_results <- function(output_folder="output/test_joint") {
     # List all .Rdata files in the output folder
-    rdata_files <- list.files(output_folder, pattern = "^test_joint_seed.*\\.RData$", full.names = TRUE)
+    rdata_files <- list.files(output_folder, pattern = "^seed.*\\.RData$", full.names = TRUE)
     
     # Loop through each file and load the data
     sapply (rdata_files, function(file) {
       load(file)  # This will load the data into the environment
       # Assuming each .Rdata file contains a variable named 'result'
-      b1
+      param
     })
   }
   
   res=load_simulation_results()
   str(res)
   
-  # compare with 2.55,-1.46
-  rowMeans(res)
-  apply(res, 1, sd)
-  apply(res, 1, quantile, c(0.025,0.975))
+  gt=c(2.55,-1.46, -1, 0.145^2, 0.29^2,0,0,0.5475^2)
+  est=rowMeans(res)
+  print(formatDouble (cbind(gt, est, rel.bias=(est-gt)/abs(gt)), digits=3))
+  
+  # apply(res, 1, sd)
+  # apply(res, 1, quantile, c(0.025,0.975))
 }
