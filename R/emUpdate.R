@@ -254,7 +254,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     
     #### M-step
     
-    parac <- data.frame(c(
+    parac <- (c(
       b1, # marker model coefficient. WT (3.1) (WT stands for Woflson & Tsiatis)
       b2, # hazard model coefficient. Newton Raphson
       sigma.z, # marker model error variance. WT (3.3)
@@ -345,9 +345,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     }
     b2 <- b2 - solve(sd, fd)
     
-    para <- data.frame(c(b1, b2, sigma.z, sigma.u))
-    dd <-  # differences in parameter estimates between iterations
-    
+    para <- (c(b1, b2, sigma.z, sigma.u))
     # stopping criterion focuses on b2
     if (abs((parac - para)/para)[3] < tol) {
       conv <- TRUE
