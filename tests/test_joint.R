@@ -8,7 +8,7 @@ dir.create("output", showWarnings = FALSE, recursive=TRUE)
 
 library(kyotil)
 library(glue)
-library(glmmTMB) # for fitting weighted lme
+# library(glmmTMB) # for fitting weighted lme
 library(WeMix) # for fitting weighted lme, slower than glmmTMB
 
 library(pbapply)
@@ -34,7 +34,7 @@ fit.ph2.wt = joint(
   surv.formula = Surv(U, delta) ~ 1,
   model = "intslope",
   wt.sampling = weights,
-  tol=1e-4,
+  tol=1e-3,
   verbose=T)
 
 param = c(unlist(fit.ph2.wt$coefficients$fixed), 
@@ -45,13 +45,13 @@ param = c(unlist(fit.ph2.wt$coefficients$fixed),
 save(param, file=glue("output/test_joint_seed{i}.RData"))
 
 
-
+# analyze simulation results
 if(F) 
 {
   # load .Rdata files from the output folder and combine into a single vector
   load_simulation_results <- function(output_folder="output") {
     # List all .Rdata files in the output folder
-    rdata_files <- list.files(output_folder, pattern = "\\.RData$", full.names = TRUE)
+    rdata_files <- list.files(output_folder, pattern = "^test_joint_seed.*\\.RData$", full.names = TRUE)
     
     # Loop through each file and load the data
     sapply (rdata_files, function(file) {
