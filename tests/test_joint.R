@@ -10,10 +10,17 @@ library(kyotil)
 library(glue)
 # library(glmmTMB) # for fitting weighted lme
 library(WeMix) # for fitting weighted lme, slower than glmmTMB
-
 library(pbapply)
-library(RejoineR)
+
 source("simTPS.R")
+
+source("../R/joint.R")
+source("../R/prepLongData.R")
+source("../R/prepSurvData.R")
+source("../R/longst.R")
+source("../R/survst.R")
+source("../R/utils.R")
+source("../R/emUpdate.R")
 
 
 out=simTPS(n=5000,dWb=0,dWc=2,
