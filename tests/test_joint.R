@@ -14,6 +14,7 @@ library(pbapply)
 
 source("simTPS.R")
 
+library(RejoineR)
 source("../R/joint.R")
 source("../R/prepLongData.R")
 source("../R/prepSurvData.R")
