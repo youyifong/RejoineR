@@ -346,9 +346,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     b2 <- b2 - solve(sd, fd)
     
     para <- data.frame(c(b1, b2, sigma.z, sigma.u))
-    dd <- abs(parac - para) # differences in parameter estimates between iterations
+    dd <-  # differences in parameter estimates between iterations
     
-    if (max(dd) < tol) {
+    # stopping criterion focuses on b2
+    if (abs((parac - para)/para)[3] < tol) {
       conv <- TRUE
       break
     }
