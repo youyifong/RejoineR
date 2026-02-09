@@ -31,7 +31,6 @@ weights = out$data.weight$weight
 
 
 # code from joint.R before calling emUpdate.R
-# first pass, there are no demographics variables
 {
 
 {
@@ -49,6 +48,8 @@ weights = out$data.weight$weight
   tol <- 0.001
   loglik=F
   sepassoc=F
+  
+  verbose=T
   
   data = joint_df_ph2
   long.formula = Z ~ 1 + t + X1 # marker model
@@ -181,7 +182,6 @@ sep.loglik <- list(seplhood = sep.ll,
 loglik = FALSE
 
 }
-
 # ready to step into emUpdate.R
 
 

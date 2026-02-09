@@ -115,7 +115,12 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   for (it in 1:max.it) {
     
     if (verbose) {
-      myprint(it, c(b1), b2, sigma.z, c(sigma.u)) 
+      myprint(it, # iteration
+              c(b1), # \theta^{01}, \theta_2
+              b2, # \beta_1, \beta_2
+              sigma.z, # \sigma^2_e
+              c(sigma.u) # V
+            ) 
     }
     
     {
@@ -248,6 +253,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
 
     
     #### M-step
+    
     parac <- data.frame(c(
       b1, # marker model coefficient. WT (3.1) (WT stands for Woflson & Tsiatis)
       b2, # hazard model coefficient. Newton Raphson
@@ -259,7 +265,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     EexpUi <- colSums(t(EexpU) * haz)
     EUmat <- apply(EU, 2, rep, nn)
     EUUmat <- apply(EUU, 2, rep, nn)
-    Ut <- rowSums(EUmat * Dtt2) # \theta_{0i}+\theta_{1i}t_{ij}, Nx1
+    Ut <- rowSums(EUmat * Dtt2) # \theta_{0i} + \theta_{1i} * t_{ij}
     UUt <- rowSums(EUUmat[, 1:ran] * Dtt2^2)
     UUt2 <- 0
     if (model != "int") UUt2 <- rowSums(EUUmat[, (ran + 1):sum(1:ran)] * Dttc)
@@ -270,11 +276,11 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     # this step differs from Wulfson (3.1) because Wulfson has no other covariates
     b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (X - Ut)))
     
-    # sigma.z: noise variance
+    # \hat{sigma.z}: noise variance
     r <- X - X1 %*% b1
     sigma.z <- sum(wt.sampling.N*(r^2 - 2 * r * Ut + UUt + 2 * UUt2)) / sum(wt.sampling.N)
     
-    # sigma.u: random effects covariance
+    # \hat{sigma.u}: random effects covariance
     diag(sigma.u) <- colSums(EUU * wt.sampling)[1:ran] / sum(wt.sampling)
     if (model != "int") {
       sigma.u[lower.tri(sigma.u)] <- colSums(EUU * wt.sampling)[-(1:ran)] / sum(wt.sampling)
@@ -282,11 +288,12 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       sigma.u[upper.tri(sigma.u)] <- t(sigma.u)[upper.tri(sigma.u)]
     }
     
-    # baseline hazard
+    # \hat{\lambda_0(u)}
     # nev is from survst, and takes wt.sampling into account
     haz <- nev / colSums(EexpU * eb2x[, 1] * wt.sampling)
     
-    # b2: hazard ratios
+    
+    # \hat{b2}
     
     # fd is score
     fd <- vector("numeric", p2 + ran)
