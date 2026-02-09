@@ -1,20 +1,23 @@
 # RejoineR Development
 
+Testing code is embedded in the tests folder in the R package repo. 
 
-## Setup
 
-```{bash}
-ml fhR/4.4.1-foss-2023b # this loads additional modules needed for lme4
+## Run simulations
+
+```On Rhino
+ml fhR/4.4.1-foss-2023b     # this loads additional modules needed for lme4
+cd RejoineR/tests
 ```
 
-To run test code, enter the tests dir in the RejoineR repo. Update the RejoineR package if needed:
-
+Enter RejoineR/tests and update the RejoineR package if needed:
 ```{R}
 Sys.setenv(GITHUB_PAT = "xxx")
 renv::install("youyifong/RejoineR")
 ```
 
-Batch run jobs. (Don't make test_run.sh executable - it messes up git.)
+Run sbatch. (Don't make test_run.sh executable - it messes up git.)
 ```{bash}
+rm logs/*.out
 bash test_run.sh
 ```
