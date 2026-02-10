@@ -80,40 +80,40 @@ Time_to_Event_func = function(lambda0,
 # Z_{ij}: Observed Covariate at t_{ij} 
 
 
-Longitudinal_Covariate_func = function(i,
-                                       sigma,
-                                       mu_visits,
-                                       X,
-                                       Z.RE,
-                                       gamma,
-                                       T.i){
+Longitudinal_Covariate_func <- function(i, sigma, mu_visits, X, Z.RE, gamma, T.i, arg) {
   
-  # Generate m.i
-  m.i = 1 + rpois(1, lambda = mu_visits)
+  # Generate number of visits (m.i)
+  if (arg == 0) {
+    m.i <- 1 + rpois(1, lambda = mu_visits)
+  } else {
+    m.i <- 1 + mu_visits
+  }
   
-  # Generate observations as Uniform(0, T.i)
-  times_vec = runif(n = m.i,
-                    min = 0,
-                    max = T.i)
+  # Generate observation times as Uniform(0, T.i) and sort them
+  times_vec <- runif(n = m.i, min = 0, max = T.i)
+  times_vec <- sort(times_vec)
   
-  times_vec = times_vec[order(times_vec)]
+  # Generate error term (epsilon_ij)
+  epsilon_vec <- rnorm(n = m.i, mean = 0, sd = sigma)
   
-  # Generate epsilon_{ij}
-  epsilon_vec = rnorm(n = m.i, mean = 0, sd = sigma)
+  # Generate covariate: Z_ij = theta_i0 + theta_i1 * t_ij + X_i * gamma + epsilon_ij
+  # Using as.numeric to ensure scalar addition to the vector
+  Z_vec <- Z.RE[1] + Z.RE[2] * times_vec + as.numeric(X %*% gamma) + epsilon_vec
   
-  # Generate Z_{ij} = theta_{i0} + theta_{i1} * t_{ij} + epsilon_{ij}
-  Z_vec = Z.RE[1] + Z.RE[2] * times_vec + as.numeric(X %*% gamma)+epsilon_vec
+  # Construct result data frame
+  val <- data.frame(
+    ID = i,
+    t  = times_vec,
+    Z  = Z_vec
+  )
   
-  val = data.frame(ID = i,
-                   t = times_vec,
-                   Z = Z_vec)
   return(val)
 }
-
+  
 
 
 ####
-simTPS<-function(n,dWb,dWc,mu.RE,Sigma.RE,sigma2_eps,gammal,gammas,lambda0,beta,m,Tc,lambdaC,mu_visits,seed){
+simTPS<-function(n,dWb,dWc,mu.RE,Sigma.RE,sigma2_eps,gammal,gammas,lambda0,beta,m,Tc,lambdaC,mu_visits,seed,fixm=FALSE){
 
 ##### Function to simulate time to event outcome and case-cohort longitudinal data ####
 ##### 
@@ -190,7 +190,8 @@ Longitudinal_Data_list = pblapply(1:n,
                                                                 X = X_mat[i,],
                                                                 Z.RE = RE_vec[i,],
                                                                 gamma=gammal,
-                                                                T.i = U_vec[i]) 
+                                                                T.i = U_vec[i],
+                                                                arg=ifelse(fixm,1,0)) 
                                   })
 
 # Get the longitudinal dataset
