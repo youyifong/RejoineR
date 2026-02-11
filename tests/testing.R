@@ -22,8 +22,8 @@ out=simTPS(n=5000,dWb=0,dWc=2,
            gammal=c(0,0),gammas=c(0,0),
            lambda0=0.74,
            beta=-1,
-           
-           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=seed)
+           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=seed
+           ,fixm=F)
 
 joint_df = out$cohort
 joint_df_ph2 = out$ph2

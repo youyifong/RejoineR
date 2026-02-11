@@ -109,19 +109,21 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     l1 <- 0
     l2 <- 0
   }
+ }
+  
+  it=0 # starting value
+  if (verbose) {
+    myprint(it, # iteration
+            c(b1), # \theta^{01}, \theta_2
+            b2, # \beta_1, \beta_2
+            sigma.z, # \sigma^2_e
+            c(sigma.u) # V
+    ) 
   }
-
+  
+  
   # main loop over EM iterations begins here
   for (it in 1:max.it) {
-    
-    if (verbose) {
-      myprint(it, # iteration
-              c(b1), # \theta^{01}, \theta_2
-              b2, # \beta_1, \beta_2
-              sigma.z, # \sigma^2_e
-              c(sigma.u) # V
-            ) 
-    }
     
     {
     # X2 is covariate of hazard model, which is omitted in Wuflson
@@ -297,7 +299,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     
     # fd is score
     fd <- vector("numeric", p2 + ran)
-    fd[(p2 + 1):(p2 + ran)] <- colSums(cen * (EU * t(Ds)) * wt.sampling) - colSums(eb2x[, 1] * EUexpU * wt.sampling)
+    fd[(p2 + 1):(p2 + ran)] <- colSums(cen * (EU * t(Ds)) * wt.sampling) - 
+                               colSums(eb2x[, 1] * EUexpU * wt.sampling)
     
     # sd is information matrix
     sd <- matrix(0, p2 + ran, p2 + ran)
@@ -310,19 +313,18 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     # further processing if there are covariates
     if (p2 > 0) {
       fd[1:p2] <- c(colSums(((cen * X2) - (X2 * eb2x[, 1] * EexpUi)) * wt.sampling))
-      sd[(1:p2), (p2 + 1):(p2 + ran)] <- (-t(X2) * wt.sampling) %*% (eb2x[, 1] * EUexpU)
+      sd[(1:p2), (p2 + 1):(p2 + ran)] <- (-t(X2 * wt.sampling)) %*% (eb2x[, 1] * EUexpU)
       sd <- sd + t(sd)
       for (i in 1:p2) {
         for (j in 1:p2) {
-          sd[i, j] <- -(sum(X2[, i] * X2[, j] * eb2x[, 1] * EexpUi * wt.sampling))
+          sd[i, j] <- -sum(X2[, i] * X2[, j] * eb2x[, 1] * EexpUi * wt.sampling)
         }
       }
     }
     if (model == "int") {
       sd[(p2 + 1), (p2 + 1)] <- -colSums(eb2x[, 1] * EUUexpU * wt.sampling)[1:ran]
     } else {
-      diag(sd[(p2 + 1):(p2 + ran), (p2 + 1):(p2 + ran)]) <-
-        -colSums(eb2x[, 1] * EUUexpU * wt.sampling)[1:ran]
+      diag(sd[(p2 + 1):(p2 + ran), (p2 + 1):(p2 + ran)]) <- -colSums(eb2x[, 1] * EUUexpU * wt.sampling)[1:ran]
     }
     
     # separate association, default is False
@@ -345,9 +347,18 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     }
     b2 <- b2 - solve(sd, fd)
     
-    para <- (c(b1, b2, sigma.z, sigma.u))
+    if (verbose) {
+      myprint(it, # iteration
+              c(b1), # \theta^{01}, \theta_2
+              b2, # \beta_1, \beta_2
+              sigma.z, # \sigma^2_e
+              c(sigma.u) # V
+      ) 
+    }
+    
     # stopping criterion focuses on b2
-    if (abs((parac - para)/para)[3] < tol) {
+    para <- (c(b1, b2, sigma.z, sigma.u))
+    if (abs((para - parac)/parac)[3] < tol) {
       conv <- TRUE
       break
     }
