@@ -12,8 +12,6 @@ library(glue)
 library(WeMix) # for fitting weighted lme, slower than glmmTMB
 library(pbapply)
 
-source("simTPS.R")
-
 library(RejoineR)
 source("../R/joint.R")
 source("../R/prepLongData.R")
@@ -23,6 +21,7 @@ source("../R/survst.R")
 source("../R/utils.R")
 source("../R/emUpdate.R")
 
+source("simTPS.R")
 
 out=simTPS(n=5000,dWb=0,dWc=2,
            mu.RE=c(2.55,-1.46),
@@ -30,7 +29,9 @@ out=simTPS(n=5000,dWb=0,dWc=2,
            sigma2_eps=0.145^2,gammal=c(0,0),gammas=c(0,0),
            lambda0=0.74,
            beta=-1,
-           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=i)
+           m=400,Tc=1,lambdaC=1,mu_visits=3, seed=i
+           ,fixm=T # same number of markers observations for each subject
+           )
 
 joint_df = out$cohort
 joint_df_ph2 = out$ph2
