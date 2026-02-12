@@ -1,3 +1,4 @@
 renv/
 logs/
 output*/
+.Rprofile

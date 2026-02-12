@@ -16,12 +16,12 @@ library(RejoineR)
 seed=1
 out=simTPS(n=5000,dWb=0,dWc=2,
            mu.RE=c(2.55,-1.46),
+           beta=-1,
+           gammal=c(0,0),gammas=c(0,0),
+           sigma2_eps=0.145^2, # 0.0210
            Sigma.RE=matrix(c(0.29^2,0,0,0.5475^2), # 0.0841 0.300
                            byrow=T,nrow=2),
-           sigma2_eps=0.145^2, # 0.0210
-           gammal=c(0,0),gammas=c(0,0),
            lambda0=0.74,
-           beta=-1,
            m=400,Tc=1,lambdaC=1,mu_visits=3, seed=seed
            ,fixm=F)
 
@@ -53,7 +53,7 @@ weights = out$data.weight$weight
   
   data = joint_df_ph2
   long.formula = Z ~ 1 + t + X1 # marker model
-  surv.formula = Surv(U, delta) ~ 1 + X1
+  surv.formula = Surv(U, delta) ~ 1 
   model = "intslope"
   wt.sampling = weights
 }
@@ -87,9 +87,7 @@ weights = out$data.weight$weight
   }
 }
 
-#**********************************************************
 # Data
-#**********************************************************
 {  
   # Longitudinal data
   ldatList <- prepLongData(long.formula, data, id, time.long)
@@ -148,6 +146,7 @@ weights = out$data.weight$weight
   }
 }
 
+# Weights
 if (is.null(wt.sampling)) { 
   wt.sampling <- rep(1, nrow(survdat))
   wt.sampling.N = NULL
@@ -156,9 +155,7 @@ if (is.null(wt.sampling)) {
 }
 
 
-#**********************************************************
 # Inits
-#**********************************************************
 
 # Longitudinal submodel
 ldaests <- longst(longdat,

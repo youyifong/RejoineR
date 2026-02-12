@@ -6,7 +6,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
                    paraests, gpt, max.it, tol, loglik, verbose) 
 {
 
- {
+  {
   id <- longdat[, 1]
   # X is the observerd marker. It is called Y in the original version of the code. Renamed to match Ying latex doc
   X <- longdat[, 2] # colname Z
@@ -109,7 +109,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     l1 <- 0
     l2 <- 0
   }
- }
+  }
   
   it=0 # starting value
   if (verbose) {
@@ -155,7 +155,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       ttv <- Dtt2[markers_i, ] # kx2 matrix, first col is 1, second col is marker time
       
       # W = [W11, W12, W21, W22] is the vcov matrix of {Z_i, theta_i}
-      W21 <- cov[, markers_i]
+      W21 <-  cov[, markers_i]
       W12 <- tcov[markers_i, ]
       if (model == "int") {
         W11 <- tcrossprod(ttv, W21) + sigma.zi[1:nn[i], 1:nn[i]]
@@ -199,8 +199,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
         # b2[(p2 + 1):(p2 + lat)] is \beta in Wulfson
       }
       
-      # ess is the third term in the last equation of Wulfson (b2x is omitted in Wulfson)
-      egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)])) # exp(\beta (\theta_0' + \theta_1' u))
+      # exp(\beta (\theta_0' + \theta_1' u))
+      egDUsf <- exp(newu %*% (Dsf[, 1:rs[i]] * b2[(p2 + 1):(p2 + lat)])) 
+      
+      # ess corresponds to the third term in the last equation of Wulfson with b2x added
       ess <- exp(-(eb2x[i, ] * egDUsf) %*% haz[1:rs[i]])
       
       # f is the E_i density with Gaussian quad: f(T,Delta,theta_i|X,t,\hat{Omiga})      
@@ -216,6 +218,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       EUU[i, 1:sum(1:ran)] <- f[, 1] %*% newu2 / den
       
       C <- egDUsf[, 1:rs[i]]
+      
       EexpU[i, 1:rs[i]] <- f[, 1] %*% C / den
       
       if (model == "int") {
@@ -297,7 +300,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     
     # \hat{b2}
     
-    # fd is score
+    # fd is score 
     fd <- vector("numeric", p2 + ran)
     fd[(p2 + 1):(p2 + ran)] <- colSums(cen * (EU * t(Ds)) * wt.sampling) - 
                                colSums(eb2x[, 1] * EUexpU * wt.sampling)
@@ -313,6 +316,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     # further processing if there are covariates
     if (p2 > 0) {
       fd[1:p2] <- c(colSums(((cen * X2) - (X2 * eb2x[, 1] * EexpUi)) * wt.sampling))
+      
       sd[(1:p2), (p2 + 1):(p2 + ran)] <- (-t(X2 * wt.sampling)) %*% (eb2x[, 1] * EUexpU)
       sd <- sd + t(sd)
       for (i in 1:p2) {
@@ -321,6 +325,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
         }
       }
     }
+    
     if (model == "int") {
       sd[(p2 + 1), (p2 + 1)] <- -colSums(eb2x[, 1] * EUUexpU * wt.sampling)[1:ran]
     } else {
