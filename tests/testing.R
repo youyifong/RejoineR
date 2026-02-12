@@ -89,7 +89,7 @@ weights = out$data.weight$weight
 }
 
 # Data
-{  
+{
   # Longitudinal data
   ldatList <- prepLongData(long.formula, data, id, time.long)
   longdat <- ldatList$longdat
@@ -102,23 +102,41 @@ weights = out$data.weight$weight
   p2 <- sdatList$p2
   compRisk <- sdatList$compRisk
   
+  # weights
+  if (is.null(wt.sampling)) { 
+    wt.sampling <- rep(1, nrow(survdat))
+  } 
+  
   # Sort the data
   sort.dat <- function(longdat, survdat) {
+    # 1. Identify IDs and Observation Counts
     longid <- longdat[, 1]
     nn <- diff(match(unique(longid), longid))
     nn[length(nn) + 1] <- length(longid) - sum(nn)
+    
+    # 2. Map Survival Times to Longitudinal Rows
     svec <- rep(survdat[, 2], nn)
+    
+    # 3. Sorting all three Datasets
     sort.long <- longdat[order(svec), ]
     os <- order(survdat[, 2])
     sort.surv <- survdat[os, ]
+    sort.wt = wt.sampling[os]
+    
+    # 4. Return Values
     list(long.s = data.frame(sort.long),
          surv.s = data.frame(sort.surv),
+         wt.sampling = sort.wt,
          nn = nn)
   }
-  sort <- sort.dat(longdat, survdat)
+  
+  sort <- sort.dat(longdat, survdat, wt.sampling)
   longdat <- sort$long.s
   survdat <- sort$surv.s
+  wt.sampling = sort$wt.sampling
   nn <- sort$nn
+  wt.sampling.N = rep(wt.sampling, nn)
+  
 }
 
 # Model structure
@@ -146,15 +164,6 @@ weights = out$data.weight$weight
     lat <- 1
   }
 }
-
-# Weights
-if (is.null(wt.sampling)) { 
-  wt.sampling <- rep(1, nrow(survdat))
-  wt.sampling.N = NULL
-} else {
-  wt.sampling.N = rep(wt.sampling, nn)
-}
-
 
 # Inits
 

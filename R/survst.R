@@ -1,10 +1,10 @@
 #' @keywords internal
 survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   
-  # add wt.sampling to survdat2 before sorting
-  survdat2$wt.sampling <- wt.sampling
-  
   survdat2 <- survdat2[order(survdat2[, 2]), ]
+  
+  # add wt.sampling to survdat2 after sorting
+  survdat2$wt.sampling <- wt.sampling
   
   n <- length(survdat[, 2])
   s <- survdat[, 2]
@@ -38,6 +38,8 @@ survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
     haz <- (surv.start.f$n.event) / (surv.start.f$n.risk)
     haz <- haz[surv.start.f$n.event > 0]
   }
+  
+  # plot(surv.start.f$time[surv.start.f$n.event>0], haz)
   
   b2 <- coef(surv.start)
   

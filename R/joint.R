@@ -226,7 +226,7 @@ joint <- function(data, long.formula, surv.formula,
   #**********************************************************
   # Data
   #**********************************************************
-  {  
+  
   # Longitudinal data
   ldatList <- prepLongData(long.formula, data, id, time.long)
   longdat <- ldatList$longdat
@@ -273,7 +273,7 @@ joint <- function(data, long.formula, surv.formula,
   wt.sampling = sort$wt.sampling
   nn <- sort$nn
   wt.sampling.N = rep(wt.sampling, nn)
-  }
+  
   
   #**********************************************************
   # Model structure
