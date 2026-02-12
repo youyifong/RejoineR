@@ -13,7 +13,7 @@ source("simTPS.R")
 library(RejoineR)
 
 
-seed=1
+seed=2
 out=simTPS(n=5000,dWb=0,dWc=2,
            mu.RE=c(2.55,-1.46),
            beta=-1,
@@ -47,15 +47,15 @@ weights = out$data.weight$weight
   max.it <- 200
   tol <- 0.001
   loglik=F
-  sepassoc=F
-  
   verbose=T
   
-  data = joint_df_ph2
+  data = joint_df
+  wt.sampling = NULL
+  sepassoc=T
+  
   long.formula = Z ~ 1 + t + X1 # marker model
   surv.formula = Surv(U, delta) ~ 1 
   model = "intslope"
-  wt.sampling = weights
 }
 
 

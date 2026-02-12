@@ -89,7 +89,7 @@ if(F)
     })
   }
   
-  res=load_simulation_results("output/test_joint_sep")
+  res=load_simulation_results("output/test_joint_ph1_sep")
   str(res)
   
   gt=c(2.55,-1.46,        -1, -1,    0.145^2,          0.29^2,0,0,0.5475^2) # sepasso
