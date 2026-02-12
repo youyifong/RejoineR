@@ -1,9 +1,10 @@
 #' @keywords internal
 survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   
-  survdat2 <- survdat2[order(survdat2[, 2]), ]
-  # add wt.sampling to survdat2 before calling coxph
+  # add wt.sampling to survdat2 before sorting
   survdat2$wt.sampling <- wt.sampling
+  
+  survdat2 <- survdat2[order(survdat2[, 2]), ]
   
   n <- length(survdat[, 2])
   s <- survdat[, 2]

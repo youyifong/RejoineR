@@ -13,7 +13,7 @@ source("simTPS.R")
 library(RejoineR)
 
 
-seed=1
+seed=2
 out=simTPS(n=5000,dWb=0,dWc=2,
            mu.RE=c(2.55,-1.46),
            beta=-1,
@@ -29,6 +29,7 @@ joint_df = out$cohort
 joint_df_ph2 = out$ph2
 weights = out$data.weight$weight
 
+# mytable(joint_df_ph2$survival$delta, weights)
 
 # code from joint.R before calling emUpdate.R
 {
@@ -47,15 +48,15 @@ weights = out$data.weight$weight
   max.it <- 200
   tol <- 0.001
   loglik=F
-  sepassoc=F
-  
   verbose=T
   
+  sepassoc=T
   data = joint_df_ph2
+  wt.sampling = weights
+  
   long.formula = Z ~ 1 + t + X1 # marker model
   surv.formula = Surv(U, delta) ~ 1 
   model = "intslope"
-  wt.sampling = weights
 }
 
 
@@ -188,6 +189,7 @@ fit = joint(
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
   model = "intslope",
+  sepassoc = T,
   verbose=T)
 
 # fit ph2 data with sampling weights 
@@ -198,6 +200,7 @@ fit.ph2.wt = joint(
   model = "intslope",
   wt.sampling = weights,
   tol=1e-4,
+  sepassoc = T,
   verbose=T)
 
 # fit ph2 data with weights 1
