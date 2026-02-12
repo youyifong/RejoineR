@@ -351,6 +351,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       }
     }
     b2 <- b2 - solve(sd, fd)
+    # myprint(fd)
+    # myprint(sd)
     
     if (verbose) {
       myprint(it, # iteration
