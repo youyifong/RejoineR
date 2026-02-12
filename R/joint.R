@@ -267,7 +267,7 @@ joint <- function(data, long.formula, surv.formula,
          nn = nn)
   }
   
-  sort <- sort.dat(longdat, survdat)
+  sort <- sort.dat(longdat, survdat, wt.sampling)
   longdat <- sort$long.s
   survdat <- sort$surv.s
   wt.sampling = sort$wt.sampling
