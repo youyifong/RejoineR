@@ -1,0 +1,33 @@
+# Summary of simulation results
+
+```{r setup}
+
+library(kyotil)
+library(knitr)
+
+```
+
+
+```{r}
+load_simulation_results <- function(output_folder) {
+  rdata_files <- list.files(output_folder, pattern = "^seed.*\\.RData$", full.names = TRUE)
+  
+  sapply (rdata_files, function(file) {
+    load(file)  # This will load the data into the environment
+    param
+  })
+}
+
+res=load_simulation_results("output/test_joint")
+str(res)
+
+gt=c(2.55,-1.46,        -1,    0.145^2,          0.29^2,0,0,0.5475^2) # sepasso
+est=rowMeans(res); est
+tab=formatDouble (cbind(gt, est, rel.bias=(est-gt)/abs(gt)), digits=3)
+
+kable(tab)
+
+# apply(res, 1, sd)
+# apply(res, 1, quantile, c(0.025,0.975))
+
+```

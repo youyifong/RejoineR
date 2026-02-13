@@ -70,32 +70,3 @@ param = c(   unlist(fit.ph2.wt$coefficients$fixed),
 
 save(param, file=glue("{save_dir}/seed{args$seed}.RData"))
 
-
-# analyze simulation results
-if(F) 
-{
-  # load .Rdata files from the output folder and combine into a single vector
-  library(kyotil)
-  
-  load_simulation_results <- function(output_folder) {
-    # List all .Rdata files in the output folder
-    rdata_files <- list.files(output_folder, pattern = "^seed.*\\.RData$", full.names = TRUE)
-    
-    # Loop through each file and load the data
-    sapply (rdata_files, function(file) {
-      load(file)  # This will load the data into the environment
-      # Assuming each .Rdata file contains a variable named 'result'
-      param
-    })
-  }
-  
-  res=load_simulation_results("output/test_joint")
-  str(res)
-  
-  gt=c(2.55,-1.46,        -1,    0.145^2,          0.29^2,0,0,0.5475^2) # sepasso
-  est=rowMeans(res); est
-  print(formatDouble (cbind(gt, est, rel.bias=(est-gt)/abs(gt)), digits=3))
-  
-  # apply(res, 1, sd)
-  # apply(res, 1, quantile, c(0.025,0.975))
-}
