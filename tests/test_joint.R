@@ -11,7 +11,7 @@ args <- parser$parse_args()
 
 set.seed(args$seed)
 
-save_dir = glue("output/test_joint{ifelse(args$cohort, '_ph1', '')}{ifelse(args$sepassoc, '_sep', '')}")
+save_dir = glue("output/test_joint{ifelse(args$cohort, '_cohort', '')}{ifelse(args$sepassoc, '_sep', '')}")
 myprint(save_dir)
 dir.create(save_dir, showWarnings = FALSE, recursive=TRUE)
 
@@ -89,10 +89,10 @@ if(F)
     })
   }
   
-  res=load_simulation_results("output/test_joint_ph1_sep")
+  res=load_simulation_results("output/test_joint")
   str(res)
   
-  gt=c(2.55,-1.46,        -1, -1,    0.145^2,          0.29^2,0,0,0.5475^2) # sepasso
+  gt=c(2.55,-1.46,        -1,    0.145^2,          0.29^2,0,0,0.5475^2) # sepasso
   est=rowMeans(res); est
   print(formatDouble (cbind(gt, est, rel.bias=(est-gt)/abs(gt)), digits=3))
   
