@@ -3,7 +3,7 @@ survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   
   survdat2 <- survdat2[order(survdat2[, 2]), ]
   
-  # add wt.sampling to survdat2 after sorting
+  # add wt.sampling to survdat2 after sorting. survdat is already sorted
   survdat2$wt.sampling <- wt.sampling
   
   n <- length(survdat[, 2])
@@ -18,7 +18,7 @@ survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   # number of covariates
   p2 <- dim(survdat)[2] - 3
   
-  surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling,  model=TRUE)
+  surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling, model=TRUE)
   
   surv.start.f <- survival::survfit(surv.start)
   
@@ -59,9 +59,13 @@ survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
 
 
 #' @keywords internal
-survstCR <- function(survdat, surv.formula, survdat2, event) {
+survstCR <- function(survdat, surv.formula, survdat2, event, wt.sampling) {
   
   survdat2 <- survdat2[order(survdat2[, 2]), ]
+  
+  # add wt.sampling to survdat2 after sorting
+  survdat2$wt.sampling <- wt.sampling
+  
   n <- length(survdat[, 2])
   s <- survdat[, 2]
   cen <- survdat[, ifelse(event == 1, 3, 4)]
@@ -73,9 +77,9 @@ survstCR <- function(survdat, surv.formula, survdat2, event) {
   surv.formula[[2]][[3]] <- as.symbol(paste0("event", event))
   p2 <- dim(survdat)[2] - 4
   if (p2 == 0) {
-    surv.start <- survival::coxph(Surv(s, cen) ~ 0)
+    surv.start <- survival::coxph(Surv(s, cen) ~ 0, weights = wt.sampling)
   } else {
-    surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE)
+    surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling)
   }
   alpha.0 <- survival::basehaz(surv.start, centered = FALSE)
   l <- length(alpha.0[, 2])

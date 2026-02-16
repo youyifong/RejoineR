@@ -329,11 +329,11 @@ joint <- function(data, long.formula, surv.formula,
     survests.a <- survstCR(survdat,
                            surv.formula,
                            survdat2,
-                           event = 1)
+                           event = 1, wt.sampling)
     survests.b <- survstCR(survdat,
                            surv.formula,
                            survdat2,
-                           event = 2)
+                           event = 2, wt.sampling)
     paraests <- c(ldaests, survests.a, survests.b)
   } 
   
@@ -375,6 +375,7 @@ joint <- function(data, long.formula, surv.formula,
     # competing risks
     jointfit <- emUpdateCR(longdat = longdat,
                            survdat = survdat,
+                           wt.sampling = wt.sampling,
                            paraests = paraests,
                            gpt = gpt,
                            max.it = max.it,
@@ -458,6 +459,7 @@ joint <- function(data, long.formula, surv.formula,
     # competing risks
     jointll <- emUpdateCR(longdat = longdat,
                           survdat = survdat,
+                          wt.sampling = wt.sampling,
                           paraests = likeests,
                           gpt = lgpt,
                           max.it = 1,

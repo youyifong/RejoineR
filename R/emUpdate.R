@@ -1,15 +1,14 @@
 #' @keywords internal
 #' @importFrom statmod gauss.quad.prob
-#' Modified by YF. Variable names are matched to Ying's latex, e.g. the observed marker Y is renamed to X
- 
+
 emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
                    paraests, gpt, max.it, tol, loglik, verbose) 
 {
 
   {
   id <- longdat[, 1]
-  # X is the observerd marker. It is called Y in the original version of the code. Renamed to match Ying latex doc
-  X <- longdat[, 2] # colname Z
+  # Y is the observed marker, called X in Ying's latex
+  Y <- longdat[, 2] # colname Z
   tt <- longdat[, 3]
   # X1 is the design matrix of the marker model: intercept, t, demographical variables
   X1 <- as.matrix(longdat[, 4:dim(longdat)[2]])
@@ -85,7 +84,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   EUexpU <- matrix(0, n, ran)
   EUUexpU <- matrix(0, n, sum(1:ran))
   
-  r <- X - X1 %*% b1
+  r <- Y - X1 %*% b1
   
   Dtt <- getD(ran, tt) # 2xN matrix, first row is 1, second row is time in the longdat
   Dtt2 <- t(Dtt) # Nx2 matrix, first col is 1, second col is time in the longdat
@@ -205,10 +204,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       # ess corresponds to the third term in the last equation of Wulfson with b2x added
       ess <- exp(-(eb2x[i, ] * egDUsf) %*% haz[1:rs[i]])
       
-      # f is the E_i density with Gaussian quad: f(T,Delta,theta_i|X,t,\hat{Omiga})      
+      # f is the E_i density with Gaussian quad: f(T,Delta,theta_i|newY,t,\hat{Omiga})      
       f <- egDUs * ess * w
       
-      # den is f(T,Delta|X,t,\hat{Omiga})
+      # den is f(T,Delta|newY,t,\hat{Omiga})
       den <- sum(f)
       
       # cond mean of random effects
@@ -279,10 +278,10 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     
     # \hat{b1}
     # this step differs from Wulfson (3.1) because Wulfson has no other covariates
-    b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (X - Ut)))
+    b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (newY - Ut)))
     
     # \hat{sigma.z}: noise variance
-    r <- X - X1 %*% b1
+    r <- Y - X1 %*% b1
     sigma.z <- sum(wt.sampling.N*(r^2 - 2 * r * Ut + UUt + 2 * UUt2)) / sum(wt.sampling.N)
     
     # \hat{sigma.u}: random effects covariance

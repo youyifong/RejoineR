@@ -1,6 +1,6 @@
 #' @keywords internal
 #' @importFrom statmod gauss.quad.prob
-emUpdateCR <- function(longdat, survdat, paraests,
+emUpdateCR <- function(longdat, survdat, wt.sampling, paraests,
                    gpt, max.it, tol, loglik, verbose) {
 
   # longitudinal submodel data
@@ -8,7 +8,7 @@ emUpdateCR <- function(longdat, survdat, paraests,
   Y <- longdat[, 2]
   lda.time <- longdat[, 3]
   X1 <- as.matrix(longdat[, 4:dim(longdat)[2]])
-  XTX <- crossprod(X1)
+  XTX <- crossprod(wt.sampling.sqrt * X1)
   p1 <- dim(X1)[2]
   b1 <- paraests$b1[, 1]
   sigma.u <- paraests$sigma.u
@@ -55,6 +55,10 @@ emUpdateCR <- function(longdat, survdat, paraests,
   ab <- g$nodes
   w <- g$weights * sqrt(pi)
   conv <- FALSE
+  
+  wt.sampling.N = rep(wt.sampling, nn)
+  wt.sampling.sqrt = sqrt(wt.sampling.N)
+  
 
   # E-step setup
   gammat <- matrix(0, gpt^2, ran)
@@ -192,22 +196,22 @@ emUpdateCR <- function(longdat, survdat, paraests,
     ndist.a <- max(id.a)
     ndist.b <- max(id.b)
     for (i in 1:(ndist.a - 1)) {
-      sum3 <- sum(exp(b2x.a[match(i, id.a):n]) * (EexpU.a[match(i, id.a):n, i]))
-      nfail <- sum(cen.a[match(i, id.a):(match(i + 1, id.a) - 1)])
+      sum3 <- sum(exp(b2x.a[match(i, id.a):n]) * (EexpU.a[match(i, id.a):n, i]) * wt.sampling)
+      nfail <- sum(cen.a[match(i, id.a):(match(i + 1, id.a) - 1)] * wt.sampling)
       haz.a[i] <- nfail / sum3
     }
     sum3 <- sum(exp(b2x.a[match(ndist.a, id.a):n]) *
-                  (EexpU.a[match(ndist.a, id.a):n, ndist.a]))
-    nfail <- sum(cen.a[match(ndist.a, id.a):n])
+                  (EexpU.a[match(ndist.a, id.a):n, ndist.a]) * wt.sampling)
+    nfail <- sum(cen.a[match(ndist.a, id.a):n] * wt.sampling)
     haz.a[ndist.a] <- nfail / sum3
     for (i in 1:(ndist.b - 1)) {
-      sum3 <- sum(exp(b2x.b[match(i, id.b):n]) * (EexpU.b[match(i, id.b):n, i]))
-      nfail <- sum(cen.b[match(i, id.b):(match(i + 1, id.b) - 1)])
+      sum3 <- sum(exp(b2x.b[match(i, id.b):n]) * (EexpU.b[match(i, id.b):n, i]) * wt.sampling)
+      nfail <- sum(cen.b[match(i, id.b):(match(i + 1, id.b) - 1)] * wt.sampling)
       haz.b[i] <- nfail / sum3
     }
     sum3 <- sum(exp(b2x.b[match(ndist.b, id.b):n]) *
-                  (EexpU.b[match(ndist.b, id.b):n, ndist.b]))
-    nfail <- sum(cen.b[match(ndist.b, id.b):n])
+                  (EexpU.b[match(ndist.b, id.b):n, ndist.b]) * wt.sampling)
+    nfail <- sum(cen.b[match(ndist.b, id.b):n] * wt.sampling)
     haz.b[ndist.b] <- nfail / sum3
 
     # update: initial setup for beta1 (longitudinal) and beta2 (failure time)
@@ -260,7 +264,7 @@ emUpdateCR <- function(longdat, survdat, paraests,
     tEUmat <- EUmat[, 2] * lda.time
     ZU <- EUmat[, 1] + tEUmat
     Ystar <- Y - ZU
-    XTY <- crossprod(X1, Ystar)
+    XTY <- crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * Ystar)
     b1 <- solve(XTX, XTY)
 
     # update: sigmaz
@@ -269,12 +273,12 @@ emUpdateCR <- function(longdat, survdat, paraests,
     sum2 <- r^2 - 2 * r * (EUmat[, 1] + tEUmat) + EUUmat[, 1] +
       (EUUmat[, 2] * (lda.time^2))
     sum2 <- sum2 + 2 * EUUmat[, 3] * lda.time
-    sigma.z <- sum(sum2) / N
+    sigma.z <- sum(wt.sampling.N*sum2) / sum(wt.sampling.N)
 
     # update: U-matrix
-    sigma.u[1, 1] <- mean(EUU[, 1])
-    sigma.u[1, 2] <- mean(EUU[, 3])
-    sigma.u[2, 2] <- mean(EUU[, 2])
+    sigma.u[1, 1] <- sum(EUU[, 1]*wt.sampling)/sum(wt.sampling)
+    sigma.u[1, 2] <- sum(EUU[, 3]*wt.sampling)/sum(wt.sampling)
+    sigma.u[2, 2] <- sum(EUU[, 2]*wt.sampling)/sum(wt.sampling)
     sigma.u[2, 1] <- sigma.u[1, 2]
     rho <- sigma.u[1, 2] / sqrt(sigma.u[1, 1] * sigma.u[2, 2])
 
@@ -287,32 +291,32 @@ emUpdateCR <- function(longdat, survdat, paraests,
     eb2x.b <- exp(b2x.b)
     if (p2 > 0) {
       for (i in 1:p2) {
-        fd.a[i] <- sum(cen.a * X2[, i]) - sum(X2[, i] * eb2x.a * summat.a[, 1])
+        fd.a[i] <- sum(cen.a * X2[, i] * wt.sampling) - sum(X2[, i] * eb2x.a * summat.a[, 1] * wt.sampling)
         sd.a[i, p2 + 1] <- (-sum(X2[, i] * eb2x.a * (summat2.a[, 1] +
-                                                       summat2.a[, 2])))
-        fd.b[i] <- sum(cen.b * X2[, i]) - sum(X2[, i] * eb2x.b * summat.b[, 1])
+                                                       summat2.a[, 2]) * wt.sampling) )
+        fd.b[i] <- sum(cen.b * X2[, i] * wt.sampling) - sum(X2[, i] * eb2x.b * summat.b[, 1] * wt.sampling)
         sd.b[i, p2 + 1] <- (-sum(X2[, i] * eb2x.b * (summat2.b[, 1] +
-                                                       summat2.b[, 2])))
+                                                       summat2.b[, 2]) * wt.sampling) )
       }
     }
-    fd.a[p2 + 1] <- sum(cen.a * (EU[, 1] + EU[, 2] * surv.time)) -
-      sum(eb2x.a * (summat2.a[, 1] + summat2.a[, 2]))
-    fd.b[p2 + 1] <- sum(cen.b * (EU[, 1] + EU[, 2] * surv.time)) -
-      sum(eb2x.b * (summat2.b[, 1] + summat2.b[, 2]))
+    fd.a[p2 + 1] <- sum(cen.a * (EU[, 1] + EU[, 2] * surv.time) * wt.sampling) -
+      sum(eb2x.a * (summat2.a[, 1] + summat2.a[, 2]) * wt.sampling)
+    fd.b[p2 + 1] <- sum(cen.b * (EU[, 1] + EU[, 2] * surv.time) * wt.sampling) -
+      sum(eb2x.b * (summat2.b[, 1] + summat2.b[, 2]) * wt.sampling)
     sd.a <- sd.a + t(sd.a)
     sd.b <- sd.b + t(sd.b)
     if (p2 > 0) {
       for (i in 1:p2) {
         for (j in 1:p2) {
-          sd.a[i, j] <- (-sum(X2[, i] * X2[, j] * eb2x.a * summat.a[, 1]))
-          sd.b[i, j] <- (-sum(X2[, i] * X2[, j] * eb2x.b * summat.b[, 1]))
+          sd.a[i, j] <- (-sum(X2[, i] * X2[, j] * eb2x.a * summat.a[, 1] * wt.sampling))
+          sd.b[i, j] <- (-sum(X2[, i] * X2[, j] * eb2x.b * summat.b[, 1] * wt.sampling))
         }
       }
     }
     sd.a[p2 + 1, p2 + 1] <- (-sum(eb2x.a * (summat3.a[, 1] + 2 * summat3.a[, 3] +
-                                              summat3.a[, 2])))
+                                              summat3.a[, 2]) * wt.sampling))
     sd.b[p2 + 1, p2 + 1] <- (-sum(eb2x.b * (summat3.b[, 1] + 2 * summat3.b[, 3] +
-                                              summat3.b[, 2])))
+                                              summat3.b[, 2]) * wt.sampling))
 
     # N-R step
     b2.a <- b2.a - solve(sd.a, fd.a)
