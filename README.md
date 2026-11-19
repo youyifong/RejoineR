@@ -44,3 +44,72 @@ competing-risks fit failed, weighted or not, until `model = TRUE` was added to
 `model = TRUE` stores the model frame in the fit, so nothing is looked up. Keep it on
 any weighted `coxph()` call in the package whose fit is passed to `survfit()` or
 `basehaz()`. Checked against survival 3.7.0.
+
+### Bootstrap standard errors for two-phase samples: `jointSE(strata = )`
+
+An estimate from a two-phase sample is uncertain for two reasons:
+
+1. Phase one: we enrolled one particular cohort. Another cohort from the same
+   population would have a different makeup, e.g. 585 cases instead of 600.
+2. Phase two: from that cohort we measured only a subsample.
+
+For a weighted mean, N times the variance splits into two matching pieces. For each
+stratum write its share of the cohort as ν, its sampling fraction as p, its
+within-stratum variance as V, and the distance of its mean from the overall mean as d.
+
+- Within-stratum piece: sum of ν·V/p. Noise from which subjects were drawn inside
+  each stratum.
+- Between-stratum piece: sum of ν·d². Noise from the stratum shares being random.
+
+Three ways to bootstrap the phase-two sample, and what each reproduces:
+
+| Bootstrap | Within piece | Between piece |
+|---|---|---|
+| A: resample all subjects, weights fixed (`jointSE()` default) | ν·V/p, correct | ν·d²/p, too big by 1/p |
+| B: resample within strata, weights fixed | ν·V/p, correct | 0, missing |
+| C: B, plus redraw the cohort stratum totals (`jointSE(strata = )`) | ν·V/p, correct | ν·d², correct |
+
+A lets the number of sampled subjects per stratum vary, and each subject counts for
+1/p people, so the stratum-share noise is inflated. B fixes the stratum sizes and the
+weights, so the stratum shares never move. C fixes the phase-two stratum sizes, as the
+design does, and puts the stratum-share noise back at the cohort level.
+
+What C does in each bootstrap replicate, with a cohort of 5,000 containing 600 cases,
+all cases sampled (weight 1) and 352 controls sampled (weight 12.5):
+
+1. Resample within strata: 600 cases from the 600, 352 controls from the 352.
+2. Redraw the cohort stratum totals from a multinomial with 5,000 trials and
+   probabilities 600/5,000 and 4,400/5,000, giving e.g. 585 and 4,415. The totals come
+   from the sums of the weights within strata.
+3. Rescale each stratum's weights to its new total: cases 1 × 585/600, controls
+   12.5 × 4,415/4,400. A weight is the number of cohort members a subject stands for,
+   so it scales with the stratum total. Then refit.
+
+Simulation, Nov 2026 (ratio of mean bootstrap SE to Monte Carlo SD):
+
+| Design | Estimand | A | B | C |
+|---|---|---|---|---|
+| Strata on a covariate (x ≤ 0, x > 0), sampling fractions 0.5 and 0.25, N = 3,000 | weighted mean of x | 1.27 | 0.77 | 0.96 |
+| Same | weighted mean of y | 1.04 | 0.97 | 0.99 |
+| Same | weighted regression slope | 1.04 | 1.04 | 1.04 |
+| Case-cohort, all cases plus a 10% subcohort, N = 3,000 | weighted mean of x | 0.96 | 0.96 | 0.96 |
+| Same | weighted Cox log hazard ratio | 1.06 | 1.06 | 1.06 |
+
+For the first row the formulas give standard errors of 0.0316 (A), 0.0191 (B) and
+0.0240 (C and the truth), against simulated 0.0315, 0.0190, 0.0239 and 0.0248.
+
+The gap matters when the strata differ strongly in what is being estimated and the
+sampling fractions are large. In a case-cohort design with a small subcohort the
+within piece from the heavily weighted controls dominates and all three agree.
+
+Usage: `jointSE(fit, n.boot = 200, strata = stratum)`, with one stratum value per
+subject in the same order as the weights given to `joint()`.
+
+Limits:
+
+- The strata must be the actual sampling strata and the weights inverse sampling
+  fractions, because the cohort totals are taken from the sums of the weights.
+- Weighted fits only.
+- The simulations used a weighted mean, a weighted Cox model and a weighted
+  regression. The method has not been validated by simulation on the joint model
+  itself; on `heart.valve` only the mechanics were checked.
