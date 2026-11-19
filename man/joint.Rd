@@ -132,7 +132,10 @@ The \code{joint} function fits a joint model to survival and
   The function uses an EM algorithm to estimate parameters in the joint
   model. Starting values are provided by calls to standard R functions
   \code{\link[nlme]{lme}} and \code{\link[survival]{coxph}} for the
-  longitudinal and survival components, respectively.
+  longitudinal and survival components, respectively. When
+  \code{wt.sampling} is supplied, the longitudinal starting values come from
+  a weighted mixed model fitted with \code{\link[WeMix]{mix}} instead, which
+  is slower.
 }
 \note{
 Since numerical integration is required, it is advisable to check the

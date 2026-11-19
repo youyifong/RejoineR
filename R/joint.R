@@ -91,7 +91,10 @@
 #'   The function uses an EM algorithm to estimate parameters in the joint
 #'   model. Starting values are provided by calls to standard R functions
 #'   \code{\link[nlme]{lme}} and \code{\link[survival]{coxph}} for the
-#'   longitudinal and survival components, respectively.
+#'   longitudinal and survival components, respectively. When
+#'   \code{wt.sampling} is supplied, the longitudinal starting values come from
+#'   a weighted mixed model fitted with \code{\link[WeMix]{mix}} instead, which
+#'   is slower.
 #'   
 #' @section Competing risks: If failure can be attributed to 2 causes, i.e. 
 #'   so-called competing risks events data, then a cause-specific hazards model
@@ -258,7 +261,12 @@ joint <- function(data, long.formula, surv.formula,
   # One weight per row of long.data, for the starting-value mixed model in
   # longst(). long.data is not sorted by survival time, so match on subject id
   # here, while wt.sampling and survdat are still in their original order.
-  wt.sampling.N <- wt.sampling[match(long.data[[id]], survdat[, 1])]
+  # With no weights supplied this stays NULL and longst() uses nlme::lme, as
+  # joineR does, which is much faster than the weighted fit.
+  wt.sampling.N <- NULL
+  if (!is.null(wt.sampling.orig)) {
+    wt.sampling.N <- wt.sampling[match(long.data[[id]], survdat[, 1])]
+  }
 
   # Sort the data
   sort.dat <- function(longdat, survdat, wt.sampling) {
