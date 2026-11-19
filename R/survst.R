@@ -77,9 +77,11 @@ survstCR <- function(survdat, surv.formula, survdat2, event, wt.sampling) {
   surv.formula[[2]][[3]] <- as.symbol(paste0("event", event))
   p2 <- dim(survdat)[2] - 4
   if (p2 == 0) {
-    surv.start <- survival::coxph(Surv(s, cen) ~ 0, weights = wt.sampling)
+    surv.start <- survival::coxph(Surv(s, cen) ~ 0, weights = wt.sampling, model = TRUE)
   } else {
-    surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling)
+    # model = TRUE keeps the model frame, so basehaz() below does not have to
+    # look up survdat2 again from outside this function
+    surv.start <- survival::coxph(surv.formula, data = survdat2, x = TRUE, weights = wt.sampling, model = TRUE)
   }
   alpha.0 <- survival::basehaz(surv.start, centered = FALSE)
   l <- length(alpha.0[, 2])

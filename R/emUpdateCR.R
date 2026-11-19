@@ -8,7 +8,6 @@ emUpdateCR <- function(longdat, survdat, wt.sampling, paraests,
   Y <- longdat[, 2]
   lda.time <- longdat[, 3]
   X1 <- as.matrix(longdat[, 4:dim(longdat)[2]])
-  XTX <- crossprod(wt.sampling.sqrt * X1)
   p1 <- dim(X1)[2]
   b1 <- paraests$b1[, 1]
   sigma.u <- paraests$sigma.u
@@ -56,9 +55,11 @@ emUpdateCR <- function(longdat, survdat, wt.sampling, paraests,
   w <- g$weights * sqrt(pi)
   conv <- FALSE
   
+  # wt.sampling is one weight per subject, in the order of survdat
   wt.sampling.N = rep(wt.sampling, nn)
   wt.sampling.sqrt = sqrt(wt.sampling.N)
-  
+  XTX <- crossprod(wt.sampling.sqrt * X1)
+
 
   # E-step setup
   gammat <- matrix(0, gpt^2, ran)
@@ -195,23 +196,29 @@ emUpdateCR <- function(longdat, survdat, wt.sampling, paraests,
     # update: baseline hazards
     ndist.a <- max(id.a)
     ndist.b <- max(id.b)
+    # rk: subjects still at risk; fl: subjects in the interval of failure time i.
+    # The weights are subset with the same indices as the terms they multiply.
     for (i in 1:(ndist.a - 1)) {
-      sum3 <- sum(exp(b2x.a[match(i, id.a):n]) * (EexpU.a[match(i, id.a):n, i]) * wt.sampling)
-      nfail <- sum(cen.a[match(i, id.a):(match(i + 1, id.a) - 1)] * wt.sampling)
+      rk <- match(i, id.a):n
+      fl <- match(i, id.a):(match(i + 1, id.a) - 1)
+      sum3 <- sum(exp(b2x.a[rk]) * (EexpU.a[rk, i]) * wt.sampling[rk])
+      nfail <- sum(cen.a[fl] * wt.sampling[fl])
       haz.a[i] <- nfail / sum3
     }
-    sum3 <- sum(exp(b2x.a[match(ndist.a, id.a):n]) *
-                  (EexpU.a[match(ndist.a, id.a):n, ndist.a]) * wt.sampling)
-    nfail <- sum(cen.a[match(ndist.a, id.a):n] * wt.sampling)
+    rk <- match(ndist.a, id.a):n
+    sum3 <- sum(exp(b2x.a[rk]) * (EexpU.a[rk, ndist.a]) * wt.sampling[rk])
+    nfail <- sum(cen.a[rk] * wt.sampling[rk])
     haz.a[ndist.a] <- nfail / sum3
     for (i in 1:(ndist.b - 1)) {
-      sum3 <- sum(exp(b2x.b[match(i, id.b):n]) * (EexpU.b[match(i, id.b):n, i]) * wt.sampling)
-      nfail <- sum(cen.b[match(i, id.b):(match(i + 1, id.b) - 1)] * wt.sampling)
+      rk <- match(i, id.b):n
+      fl <- match(i, id.b):(match(i + 1, id.b) - 1)
+      sum3 <- sum(exp(b2x.b[rk]) * (EexpU.b[rk, i]) * wt.sampling[rk])
+      nfail <- sum(cen.b[fl] * wt.sampling[fl])
       haz.b[i] <- nfail / sum3
     }
-    sum3 <- sum(exp(b2x.b[match(ndist.b, id.b):n]) *
-                  (EexpU.b[match(ndist.b, id.b):n, ndist.b]) * wt.sampling)
-    nfail <- sum(cen.b[match(ndist.b, id.b):n] * wt.sampling)
+    rk <- match(ndist.b, id.b):n
+    sum3 <- sum(exp(b2x.b[rk]) * (EexpU.b[rk, ndist.b]) * wt.sampling[rk])
+    nfail <- sum(cen.b[rk] * wt.sampling[rk])
     haz.b[ndist.b] <- nfail / sum3
 
     # update: initial setup for beta1 (longitudinal) and beta2 (failure time)
