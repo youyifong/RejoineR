@@ -59,7 +59,7 @@ fit.ph2.wt = joint(
   long.formula = Z ~ 1 + t,
   surv.formula = Surv(U, delta) ~ 1,
   model = "intslope",
-  tol=1e-3,
+  tol=1e-6,
   sepassoc=args$sepassoc,
   verbose=T)
 

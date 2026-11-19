@@ -128,7 +128,7 @@ jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol,
     max.it <- 200
   }
   if (missing(tol)) {
-    tol <- 0.001
+    tol <- 1e-6
   }
   
   model <- fitted$model

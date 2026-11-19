@@ -72,7 +72,9 @@ function will perform. Defaults to \code{max.it = 200}, though more
 iterations may be necessary for large, complex data.}
 
 \item{tol}{the tolerance level before convergence of the algorithm is deemed
-to have occurred. Default value is \code{tol = 0.001}.}
+to have occurred: the EM algorithm stops when the largest absolute change
+in any parameter between iterations is below \code{tol}. Default value is
+\code{tol = 1e-6} (the original \code{joineR} default is 0.001).}
 
 \item{verbose}{if \code{TRUE}, the parameter estimates at each iteration of
 the EM algorithm are printed. Default is \code{verbose = FALSE}.}
