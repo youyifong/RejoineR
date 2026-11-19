@@ -39,6 +39,13 @@ Tsiatis (1997). For association via the random intercept only, choose
 = "quad"}. Computing times are commensurate with the type of association
 structure chosen.}
 
+\item{wt.sampling}{an optional numeric vector of sampling weights, one per
+subject, in the same order as the subjects in \code{data} (i.e. the rows
+of \code{data$survival}). Used for data from two-phase sampling. Defaults
+to \code{NULL}, which gives every subject a weight of 1. The weights as
+supplied are stored in the fitted object so that \code{\link{jointSE}} can
+carry them into the bootstrap refits.}
+
 \item{sepassoc}{logical value: if \code{TRUE} then the joint model is fitted
 with separate association, see \code{Details}.}
 

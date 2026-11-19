@@ -15,8 +15,11 @@ sample.jointdata(x, size, replace = FALSE)
 = TRUE}.}
 }
 \value{
-An object of class \code{jointdata}, with data only on the subjects 
-  sampled.
+An object of class \code{jointdata}, with data only on the subjects
+  sampled. It carries an attribute \code{"sampled.index"}: the positions of
+  the sampled subjects in \code{x$subject}, one per subject in the returned
+  object and in the same order as its rows. Use it to subset any
+  per-subject vector, such as sampling weights, to match the sample.
 }
 \description{
 Generic function used to sampling a subset of data from an x of

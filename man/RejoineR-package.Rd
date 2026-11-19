@@ -26,6 +26,7 @@ Authors:
   \item Ruwanthi Kolamunnage-Dona \email{kdrr@liverpool.ac.uk} (\href{https://orcid.org/0000-0003-3886-6208}{ORCID})
   \item Robin Henderson \email{robin.henderson@ncl.ac.uk}
   \item Graeme L. Hickey \email{graemeleehickey@gmail.com} (\href{https://orcid.org/0000-0002-4989-0054}{ORCID})
+  \item Ying Huang \email{yhuang@fhcrc.org}
 }
 
 Other contributors:

@@ -55,6 +55,10 @@
 #'   \item{\code{data}}{a \code{\link{jointdata}} object. See
 #'   \code{\link{joint}} for details.}
 #'   
+#'   \item{\code{wt.sampling}}{the sampling weights as supplied to
+#'   \code{\link{joint}}, one per subject in the order of \code{data}, or
+#'   \code{NULL} if none were supplied.}
+#'
 #'   \item{\code{call}}{the model call. Can be used by
 #'   \code{\link[stats]{update}}.}
 #'   

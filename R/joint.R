@@ -22,6 +22,12 @@
 #'   \code{model = "int"}, whereas for a quadratic association, use \code{model
 #'   = "quad"}. Computing times are commensurate with the type of association
 #'   structure chosen.
+#' @param wt.sampling an optional numeric vector of sampling weights, one per
+#'   subject, in the same order as the subjects in \code{data} (i.e. the rows
+#'   of \code{data$survival}). Used for data from two-phase sampling. Defaults
+#'   to \code{NULL}, which gives every subject a weight of 1. The weights as
+#'   supplied are stored in the fitted object so that \code{\link{jointSE}} can
+#'   carry them into the bootstrap refits.
 #' @param sepassoc logical value: if \code{TRUE} then the joint model is fitted
 #'   with separate association, see \code{Details}.
 #' @param longsep logical value: if \code{TRUE}, parameter estimates and
@@ -240,7 +246,9 @@ joint <- function(data, long.formula, surv.formula,
   compRisk <- sdatList$compRisk
   
   # weights
-  if (is.null(wt.sampling)) { 
+  # keep the weights as supplied (subject order of data); jointSE needs them
+  wt.sampling.orig <- wt.sampling
+  if (is.null(wt.sampling)) {
     wt.sampling <- rep(1, nrow(survdat))
   } 
   
@@ -501,6 +509,7 @@ joint <- function(data, long.formula, surv.formula,
                   formulae = list(lformula = long.formula,
                                   sformula = surv.formula),
                   data = data,
+                  wt.sampling = wt.sampling.orig,
                   call = Call)
   
   class(results) <- "joint"

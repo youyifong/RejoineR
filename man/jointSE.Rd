@@ -50,6 +50,13 @@ Standard errors and confidence intervals are obtained by repeated
   longitudinal and survival data. It is rare that more than 200 bootstrap 
   samples are needed for estimating a standard error. The number of bootstrap
   samples needed for accurate confidence intervals can be as large as 1000.
+
+  If the model was fitted with sampling weights (\code{wt.sampling} in
+  \code{\link{joint}}), each bootstrap sample carries the weights of the
+  subjects drawn and every refit is weighted in the same way as the original
+  fit. Subjects are resampled with equal probability and their weights are
+  held fixed, so the bootstrap does not reflect stratification of the
+  phase-two sample or any estimation of the weights.
 }
 \examples{
 data(heart.valve)

@@ -22,7 +22,14 @@
 #'   longitudinal and survival data. It is rare that more than 200 bootstrap 
 #'   samples are needed for estimating a standard error. The number of bootstrap
 #'   samples needed for accurate confidence intervals can be as large as 1000.
-#'   
+#'
+#'   If the model was fitted with sampling weights (\code{wt.sampling} in
+#'   \code{\link{joint}}), each bootstrap sample carries the weights of the
+#'   subjects drawn and every refit is weighted in the same way as the original
+#'   fit. Subjects are resampled with equal probability and their weights are
+#'   held fixed, so the bootstrap does not reflect stratification of the
+#'   phase-two sample or any estimation of the weights.
+#'
 #' @author Ruwanthi Kolamunnage-Dona and Pete Philipson
 #' @keywords models survival htest
 #' @seealso \code{\link[nlme]{lme}}, \code{\link[survival]{coxph}}, 
@@ -128,20 +135,38 @@ jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol,
   surv.formula <- fitted$formulae$sformula
   long.formula <- fitted$formulae$lformula
   sepassoc <- fitted$sepassoc
-  
+
   n.est <- length(paranames)
   nsubj <- length(fitted$data$subject)
   out <- matrix(0, n.boot, n.est)
-  
+
+  # Sampling weights used in the original fit, one per subject in data order
+  if (!("wt.sampling" %in% names(fitted)) && !is.null(fitted$call$wt.sampling)) {
+    stop("The fitted model was called with 'wt.sampling' but does not store the ",
+         "weights (it was fitted with an older version of RejoineR). ",
+         "Refit the model with joint() before calling jointSE().\n")
+  }
+  wt.sampling <- fitted[["wt.sampling"]]
+  if (!is.null(wt.sampling) && length(wt.sampling) != nsubj) {
+    stop("Length of the stored sampling weights (", length(wt.sampling),
+         ") differs from the number of subjects (", nsubj, ")\n")
+  }
+
   for (i in 1:n.boot) { # start bootstrap loop here
-    
+
     s.new <- sample.jointdata(data, nsubj, replace = TRUE)
+    # each resampled subject keeps its own sampling weight
+    wt.new <- NULL
+    if (!is.null(wt.sampling)) {
+      wt.new <- wt.sampling[attr(s.new, "sampled.index")]
+    }
     suppressMessages(
-      fitb <- joint(data = s.new, 
-                    long.formula = long.formula, 
+      fitb <- joint(data = s.new,
+                    long.formula = long.formula,
                     surv.formula = surv.formula,
                     model = model,
-                    sepassoc = sepassoc, 
+                    wt.sampling = wt.new,
+                    sepassoc = sepassoc,
                     gpt = gpt, max.it = max.it, tol = tol, lgpt = lgpt)
     )
     

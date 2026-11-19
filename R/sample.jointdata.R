@@ -13,8 +13,11 @@
 #'   \code{\link{UniqueVariables}}.
 #' @keywords data
 #'   
-#' @return An object of class \code{jointdata}, with data only on the subjects 
-#'   sampled.
+#' @return An object of class \code{jointdata}, with data only on the subjects
+#'   sampled. It carries an attribute \code{"sampled.index"}: the positions of
+#'   the sampled subjects in \code{x$subject}, one per subject in the returned
+#'   object and in the same order as its rows. Use it to subset any
+#'   per-subject vector, such as sampling weights, to match the sample.
 #' @export
 #' 
 #' @examples
@@ -38,10 +41,11 @@ sample.jointdata <- function(x, size, replace = FALSE) {
   
   if (replace) { # with replacement
     re$subject <- re$subject[match(id, re$subject)]
+    # positions of the sampled subjects in the original subject order
+    mid <- match(id, origid)
     if (is.data.frame(re$longitudinal)) {
       nn <- diff(match(unique(x$longitudinal[, 1]), x$longitudinal[, 1]))
       nn[length(nn) + 1] <- length(x$longitudinal[, 1]) - sum(nn)
-      mid <- match(id, origid)
       geti <- match(id, re$longitudinal[[re$subj.col]])
       getirep <- rep(geti, nn[mid])
       ninc <- sequence(nn[mid]) - 1
@@ -61,6 +65,7 @@ sample.jointdata <- function(x, size, replace = FALSE) {
       row.names(re$baseline) <- 1:(dim(re$baseline)[1])
     }
   } else { # without replacement
+    mid <- which(origid %in% id)
     re$subject <- re$subject[re$subject %in% id]
     if (is.data.frame(re$longitudinal)) {
       re$longitudinal <- re$longitudinal[re$longitudinal[[re$subj.col]] %in% id, ]
@@ -77,6 +82,8 @@ sample.jointdata <- function(x, size, replace = FALSE) {
   }
   
   class(re) <- c("jointdata", "list")
+  # lets per-subject quantities (e.g. sampling weights) follow the sample
+  attr(re, "sampled.index") <- mid
   return(re)
   
 }
