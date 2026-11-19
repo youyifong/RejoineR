@@ -125,7 +125,7 @@ jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol,
     lgpt <- 10
   }
   if (missing(max.it)) {
-    max.it <- 500
+    max.it <- 2000
   }
   if (missing(tol)) {
     tol <- 1e-6

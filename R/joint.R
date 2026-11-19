@@ -45,7 +45,7 @@
 #'   evaluated over following a model fit. This defaults to \code{lgpt = 10},
 #'   though \code{lgpt = 3} is often sufficient.
 #' @param max.it the maximum number of iterations of the EM algorithm that the
-#'   function will perform. Defaults to \code{max.it = 500} (the original
+#'   function will perform. Defaults to \code{max.it = 2000} (the original
 #'   \code{joineR} default is 200), though more iterations may be necessary for
 #'   large, complex data.
 #' @param tol the tolerance level before convergence of the algorithm is deemed
@@ -222,7 +222,7 @@ joint <- function(data, long.formula, surv.formula,
     lgpt <- 10
   }
   if (missing(max.it)) {
-    max.it <- 500
+    max.it <- 2000
   }
   if (missing(tol)) {
     tol <- 1e-6
