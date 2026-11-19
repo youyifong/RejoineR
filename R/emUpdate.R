@@ -362,9 +362,9 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       ) 
     }
     
-    # stopping criterion focuses on b2
+    # stopping criterion, as in joineR: largest absolute change over all parameters
     para <- (c(b1, b2, sigma.z, sigma.u))
-    if (abs((para - parac)/parac)[3] < tol) {
+    if (max(abs(parac - para)) < tol) {
       conv <- TRUE
       break
     }
