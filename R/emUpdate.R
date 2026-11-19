@@ -278,7 +278,7 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     
     # \hat{b1}
     # this step differs from Wulfson (3.1) because Wulfson has no other covariates
-    b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (newY - Ut)))
+    b1 <- solve(crossprod(wt.sampling.sqrt * X1), crossprod(wt.sampling.sqrt * X1, wt.sampling.sqrt * (Y - Ut)))
     
     # \hat{sigma.z}: noise variance
     r <- Y - X1 %*% b1
