@@ -250,8 +250,13 @@ joint <- function(data, long.formula, surv.formula,
   wt.sampling.orig <- wt.sampling
   if (is.null(wt.sampling)) {
     wt.sampling <- rep(1, nrow(survdat))
-  } 
-  
+  }
+
+  # One weight per row of long.data, for the starting-value mixed model in
+  # longst(). long.data is not sorted by survival time, so match on subject id
+  # here, while wt.sampling and survdat are still in their original order.
+  wt.sampling.N <- wt.sampling[match(long.data[[id]], survdat[, 1])]
+
   # Sort the data
   sort.dat <- function(longdat, survdat, wt.sampling) {
     # 1. Identify IDs and Observation Counts
@@ -280,8 +285,7 @@ joint <- function(data, long.formula, surv.formula,
   survdat <- sort$surv.s
   wt.sampling = sort$wt.sampling
   nn <- sort$nn
-  wt.sampling.N = rep(wt.sampling, nn)
-  
+
   
   #**********************************************************
   # Model structure
