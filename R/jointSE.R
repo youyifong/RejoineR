@@ -16,7 +16,11 @@
 #' @param print.detail This argument determines the level of printing that is 
 #'   done during the bootstrapping. If \code{TRUE} then the parameter estimates 
 #'   from each bootstrap sample are output.
-#'   
+#' @param strata an optional vector giving the phase-two sampling stratum of
+#'   each subject, in the same order as \code{wt.sampling} was given to
+#'   \code{\link{joint}}. Only for models fitted with sampling weights. When
+#'   supplied, a two-phase bootstrap is used, see \code{Details}.
+#'
 #' @details Standard errors and confidence intervals are obtained by repeated 
 #'   fitting of the requisite joint model to bootstrap samples of the original 
 #'   longitudinal and survival data. It is rare that more than 200 bootstrap 
@@ -26,9 +30,20 @@
 #'   If the model was fitted with sampling weights (\code{wt.sampling} in
 #'   \code{\link{joint}}), each bootstrap sample carries the weights of the
 #'   subjects drawn and every refit is weighted in the same way as the original
-#'   fit. Subjects are resampled with equal probability and their weights are
-#'   held fixed, so the bootstrap does not reflect stratification of the
-#'   phase-two sample or any estimation of the weights.
+#'   fit. By default subjects are resampled with equal probability and their
+#'   weights are held fixed. This ignores the stratification of the phase-two
+#'   sample: the stratum sizes vary from one bootstrap sample to the next, which
+#'   tends to overstate the standard errors.
+#'
+#'   If \code{strata} is supplied, each bootstrap sample is drawn in two steps
+#'   that mirror the two phases of the design. (1) Subjects are resampled
+#'   within strata, so every stratum keeps its phase-two size. (2) The
+#'   phase-one stratum totals are redrawn from a multinomial distribution whose
+#'   size is the phase-one total and whose probabilities are the stratum shares,
+#'   both taken from the sums of the weights within strata; the weights of each
+#'   stratum are then rescaled to sum to its redrawn total. Step (2) accounts
+#'   for the phase-one stratum totals being random. Resampling within strata
+#'   without it understates the standard errors.
 #'
 #' @author Ruwanthi Kolamunnage-Dona and Pete Philipson
 #' @keywords models survival htest
@@ -65,8 +80,8 @@
 #'              surv.formula = Surv(fuyrs, status) ~ hs, 
 #'              model = "int")
 #' jointSE(fitted = fit, n.boot = 1)
-jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol, 
-                    print.detail = FALSE) {
+jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol,
+                    print.detail = FALSE, strata = NULL) {
   
   if (!inherits(fitted, "joint")) {
     stop("Fitted model must be of class 'joint'\n")
@@ -152,13 +167,42 @@ jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol,
          ") differs from the number of subjects (", nsubj, ")\n")
   }
 
+  # Two-phase bootstrap: phase-one stratum totals implied by the weights
+  if (!is.null(strata)) {
+    if (is.null(wt.sampling)) {
+      stop("'strata' is only for models fitted with sampling weights\n")
+    }
+    if (length(strata) != nsubj) {
+      stop("'strata' must have one element per subject (", nsubj, ")\n")
+    }
+    if (anyNA(strata)) {
+      stop("'strata' must not contain missing values\n")
+    }
+    strata <- as.character(strata)
+    N.strata <- tapply(wt.sampling, strata, sum)
+    N.total <- round(sum(N.strata))
+  }
+
   for (i in 1:n.boot) { # start bootstrap loop here
 
-    s.new <- sample.jointdata(data, nsubj, replace = TRUE)
+    # with strata, subjects are drawn within strata (phase two)
+    s.new <- sample.jointdata(data, nsubj, replace = TRUE, strata = strata)
     # each resampled subject keeps its own sampling weight
     wt.new <- NULL
     if (!is.null(wt.sampling)) {
-      wt.new <- wt.sampling[attr(s.new, "sampled.index")]
+      idx.new <- attr(s.new, "sampled.index")
+      wt.new <- wt.sampling[idx.new]
+      if (!is.null(strata)) {
+        # redraw the phase-one stratum totals and rescale each stratum's
+        # weights to sum to its new total; an empty stratum is redrawn
+        repeat {
+          N.star <- rmultinom(1, N.total, N.strata / sum(N.strata))[, 1]
+          if (all(N.star > 0)) break
+        }
+        wt.scale <- as.vector(N.star) / as.vector(N.strata)
+        names(wt.scale) <- names(N.strata)
+        wt.new <- unname(wt.new * wt.scale[strata[idx.new]])
+      }
     }
     suppressMessages(
       fitb <- joint(data = s.new,

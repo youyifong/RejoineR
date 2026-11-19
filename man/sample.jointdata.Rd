@@ -4,7 +4,7 @@
 \alias{sample.jointdata}
 \title{Sample from a \code{jointdata} x}
 \usage{
-sample.jointdata(x, size, replace = FALSE)
+sample.jointdata(x, size, replace = FALSE, strata = NULL)
 }
 \arguments{
 \item{x}{an object of class \code{jointdata}.}
@@ -13,6 +13,12 @@ sample.jointdata(x, size, replace = FALSE)
 
 \item{replace}{should sampling be with replacement? Default is \code{replace
 = TRUE}.}
+
+\item{strata}{an optional vector giving the stratum of each subject, in the
+order of \code{x$subject}. When supplied, subjects are sampled within
+strata: each stratum contributes as many subjects as it contains, so the
+sample has the same stratum sizes as \code{x}. \code{size} is then ignored
+and \code{replace} must be \code{TRUE}.}
 }
 \value{
 An object of class \code{jointdata}, with data only on the subjects

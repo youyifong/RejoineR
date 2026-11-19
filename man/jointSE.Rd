@@ -4,7 +4,16 @@
 \alias{jointSE}
 \title{Standard errors via bootstrap for a joint model fit}
 \usage{
-jointSE(fitted, n.boot, gpt, lgpt, max.it, tol, print.detail = FALSE)
+jointSE(
+  fitted,
+  n.boot,
+  gpt,
+  lgpt,
+  max.it,
+  tol,
+  print.detail = FALSE,
+  strata = NULL
+)
 }
 \arguments{
 \item{fitted}{a list containing as components the parameter estimates 
@@ -38,6 +47,11 @@ in any parameter between iterations is below \code{tol}. Default value is
 \item{print.detail}{This argument determines the level of printing that is 
 done during the bootstrapping. If \code{TRUE} then the parameter estimates 
 from each bootstrap sample are output.}
+
+\item{strata}{an optional vector giving the phase-two sampling stratum of
+each subject, in the same order as \code{wt.sampling} was given to
+\code{\link{joint}}. Only for models fitted with sampling weights. When
+supplied, a two-phase bootstrap is used, see \code{Details}.}
 }
 \value{
 An object of class \code{data.frame}.
@@ -57,9 +71,20 @@ Standard errors and confidence intervals are obtained by repeated
   If the model was fitted with sampling weights (\code{wt.sampling} in
   \code{\link{joint}}), each bootstrap sample carries the weights of the
   subjects drawn and every refit is weighted in the same way as the original
-  fit. Subjects are resampled with equal probability and their weights are
-  held fixed, so the bootstrap does not reflect stratification of the
-  phase-two sample or any estimation of the weights.
+  fit. By default subjects are resampled with equal probability and their
+  weights are held fixed. This ignores the stratification of the phase-two
+  sample: the stratum sizes vary from one bootstrap sample to the next, which
+  tends to overstate the standard errors.
+
+  If \code{strata} is supplied, each bootstrap sample is drawn in two steps
+  that mirror the two phases of the design. (1) Subjects are resampled
+  within strata, so every stratum keeps its phase-two size. (2) The
+  phase-one stratum totals are redrawn from a multinomial distribution whose
+  size is the phase-one total and whose probabilities are the stratum shares,
+  both taken from the sums of the weights within strata; the weights of each
+  stratum are then rescaled to sum to its redrawn total. Step (2) accounts
+  for the phase-one stratum totals being random. Resampling within strata
+  without it understates the standard errors.
 }
 \examples{
 data(heart.valve)

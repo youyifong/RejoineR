@@ -7,7 +7,12 @@
 #' @param size number of subjects to include in the sampled subset.
 #' @param replace should sampling be with replacement? Default is \code{replace
 #'   = TRUE}.
-#'   
+#' @param strata an optional vector giving the stratum of each subject, in the
+#'   order of \code{x$subject}. When supplied, subjects are sampled within
+#'   strata: each stratum contributes as many subjects as it contains, so the
+#'   sample has the same stratum sizes as \code{x}. \code{size} is then ignored
+#'   and \code{replace} must be \code{TRUE}.
+#'
 #' @author Ines Sousa
 #' @seealso \code{\link{sample}}, \code{\link{jointdata}}, 
 #'   \code{\link{UniqueVariables}}.
@@ -29,14 +34,31 @@
 #'                             id.col = "num", 
 #'                             time.col = "time")
 #' sample.jointdata(heart.valve.jd, size = 10)
-sample.jointdata <- function(x, size, replace = FALSE) {
-  
+sample.jointdata <- function(x, size, replace = FALSE, strata = NULL) {
+
   if (!inherits(x, "jointdata")) {
     stop("Data must be of class 'jointdata'\n")
   }
-  
+
   origid <- x$subject
-  id <- sample(x$subject, size = size, replace = replace)
+  if (is.null(strata)) {
+    id <- sample(x$subject, size = size, replace = replace)
+  } else {
+    if (length(strata) != length(origid)) {
+      stop("'strata' must have one element per subject\n")
+    }
+    if (anyNA(strata)) {
+      stop("'strata' must not contain missing values\n")
+    }
+    if (!replace) {
+      stop("Sampling within strata requires replace = TRUE\n")
+    }
+    # draw within each stratum, keeping every stratum at its own size
+    # (index with sample.int: sample() on a single id would sample from 1:id)
+    id <- unlist(lapply(split(origid, strata), function(s) {
+      s[sample.int(length(s), length(s), replace = TRUE)]
+    }), use.names = FALSE)
+  }
   re <- x
   
   if (replace) { # with replacement
