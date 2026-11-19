@@ -49,7 +49,8 @@ Imports:
     nlme,
     statmod,
     stats,
-    utils
+    utils,
+    WeMix
 Suggests:
     knitr,
     rmarkdown,

@@ -1,5 +1,6 @@
 #' @keywords internal
 #' @import nlme
+#' @importFrom WeMix mix
 longst <- function(longdat, long.formula, model, longdat2, wt.sampling.N=NULL) {
   # longdat is only used to extract column names to make formula fo random effect
   
