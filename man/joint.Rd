@@ -197,6 +197,42 @@ fit <- joint(data = heart.valve.jd,
              surv.formula = Surv(fuyrs, status) ~ hs,
              model = "intslope")
              
+## Two-phase sampling: joint model with sampling weights
+
+# A case-cohort sample from the heart valve cohort: every event, plus the
+# non-events in a random subcohort of 100 subjects
+set.seed(1)
+case <- heart.surv$status == 1
+subcohort <- heart.surv$num \%in\% sample(heart.surv$num, 100)
+ph2.id <- heart.surv$num[case | subcohort]
+heart.ph2 <- jointdata(longitudinal = heart.long[heart.long$num \%in\% ph2.id, ],
+                       baseline = heart.cov[heart.cov$num \%in\% ph2.id, ],
+                       survival = heart.surv[heart.surv$num \%in\% ph2.id, ],
+                       id.col = "num",
+                       time.col = "time")
+
+# One stratum and one weight per subject, in the order of
+# heart.ph2$survival. The weight is the phase-one stratum size divided by
+# the phase-two stratum size.
+stratum <- ifelse(heart.ph2$survival$status == 1, "case", "control")
+N.stratum <- table(ifelse(case, "case", "control"))
+n.stratum <- table(stratum)
+wt <- as.numeric(N.stratum[stratum] / n.stratum[stratum])
+table(stratum, weight = round(wt, 2))
+
+fit.wt <- joint(data = heart.ph2,
+                long.formula = log.lvmi ~ 1 + time + hs,
+                surv.formula = Surv(fuyrs, status) ~ hs,
+                model = "int",
+                wt.sampling = wt)
+summary(fit.wt)
+
+# Bootstrap standard errors for the two-phase design use the strata as
+# well; see jointSE
+\dontrun{
+jointSE(fit.wt, n.boot = 200, strata = stratum)
+}
+
 ## Competing risks joint model (same data as Williamson et al. 2008)
 
 \dontrun{

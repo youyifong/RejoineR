@@ -79,7 +79,43 @@
 #'              long.formula = log.lvmi ~ 1 + time + hs, 
 #'              surv.formula = Surv(fuyrs, status) ~ hs, 
 #'              model = "int")
+#' # n.boot = 1 only keeps the example quick; use at least 100 in practice
 #' jointSE(fitted = fit, n.boot = 1)
+#'
+#' ## Two-phase sampling: weighted fit and two-phase bootstrap
+#'
+#' # A case-cohort sample from the heart valve cohort: every event, plus the
+#' # non-events in a random subcohort of 100 subjects
+#' set.seed(1)
+#' case <- heart.surv$status == 1
+#' subcohort <- heart.surv$num %in% sample(heart.surv$num, 100)
+#' ph2.id <- heart.surv$num[case | subcohort]
+#' heart.ph2 <- jointdata(longitudinal = heart.long[heart.long$num %in% ph2.id, ],
+#'                        baseline = heart.cov[heart.cov$num %in% ph2.id, ],
+#'                        survival = heart.surv[heart.surv$num %in% ph2.id, ],
+#'                        id.col = "num",
+#'                        time.col = "time")
+#'
+#' # One stratum and one weight per subject, in the order of
+#' # heart.ph2$survival. The weight is the phase-one stratum size divided by
+#' # the phase-two stratum size.
+#' stratum <- ifelse(heart.ph2$survival$status == 1, "case", "control")
+#' N.stratum <- table(ifelse(case, "case", "control"))
+#' n.stratum <- table(stratum)
+#' wt <- as.numeric(N.stratum[stratum] / n.stratum[stratum])
+#'
+#' fit.wt <- joint(heart.ph2,
+#'                 long.formula = log.lvmi ~ 1 + time + hs,
+#'                 surv.formula = Surv(fuyrs, status) ~ hs,
+#'                 model = "int",
+#'                 wt.sampling = wt)
+#'
+#' # Default bootstrap: resamples all subjects; each keeps its weight
+#' jointSE(fitted = fit.wt, n.boot = 1)
+#'
+#' # Two-phase bootstrap: resamples within strata and redraws the phase-one
+#' # stratum totals. strata is in the same order as wt.
+#' jointSE(fitted = fit.wt, n.boot = 1, strata = stratum)
 jointSE <- function(fitted, n.boot, gpt, lgpt, max.it, tol,
                     print.detail = FALSE, strata = NULL) {
   

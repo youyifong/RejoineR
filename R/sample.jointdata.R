@@ -34,6 +34,23 @@
 #'                             id.col = "num", 
 #'                             time.col = "time")
 #' sample.jointdata(heart.valve.jd, size = 10)
+#'
+#' ## Sampling within strata, and carrying weights along with the sample
+#'
+#' # One stratum and one weight per subject, in the order of
+#' # heart.valve.jd$survival (weights of 1 and 3 just for illustration)
+#' stratum <- ifelse(heart.valve.jd$survival$status == 1, "case", "control")
+#' wt <- ifelse(stratum == "case", 1, 3)
+#'
+#' # A bootstrap sample with the same number of cases and controls as the data
+#' boot <- sample.jointdata(heart.valve.jd, replace = TRUE, strata = stratum)
+#'
+#' # The "sampled.index" attribute says which original subject each sampled
+#' # subject is; use it to subset per-subject vectors to match the sample
+#' idx <- attr(boot, "sampled.index")
+#' table(stratum)
+#' table(stratum[idx])
+#' wt.boot <- wt[idx]
 sample.jointdata <- function(x, size, replace = FALSE, strata = NULL) {
 
   if (!inherits(x, "jointdata")) {
