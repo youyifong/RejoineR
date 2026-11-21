@@ -137,6 +137,9 @@
 #'
 #' @references
 #'
+#' Huang Y, Fong Y. RejoineR: two-phase design for joint modeling. Working
+#' paper.
+#'
 #' Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data
 #' measured with error. \emph{Biometrics.} 1997; \strong{53(1)}: 330-339.
 #'
@@ -206,8 +209,8 @@
 #'                 wt.sampling = wt)
 #' summary(fit.wt)
 #'
-#' # Bootstrap standard errors for the two-phase design use the strata as
-#' # well; see jointSE
+#' # Bootstrap standard errors for a weighted fit also need the strata; see
+#' # jointSE
 #' \dontrun{
 #' jointSE(fit.wt, n.boot = 200, strata = stratum)
 #' }

@@ -52,7 +52,10 @@ Further details on the package are given in the vignette. To access
 }
 
 \references{
-Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data 
+Huang Y, Fong Y. RejoineR: two-phase design for joint modeling. Working
+paper.
+
+Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data
 measured with error. \emph{Biometrics.} 1997; \strong{53(1)}: 330-339.
 
 Henderson R, Diggle PJ, Dobson A. Joint modelling of longitudinal 

@@ -44,10 +44,13 @@
 #'   this, run \code{vignette("joineR")}.
 #'   
 #' @references
-#' 
-#' Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data 
+#'
+#' Huang Y, Fong Y. RejoineR: two-phase design for joint modeling. Working
+#' paper.
+#'
+#' Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data
 #' measured with error. \emph{Biometrics.} 1997; \strong{53(1)}: 330-339.
-#' 
+#'
 #' Henderson R, Diggle PJ, Dobson A. Joint modelling of longitudinal 
 #' measurements and event time data. \emph{Biostatistics.} 2000; \strong{1(4)}: 
 #' 465-480.

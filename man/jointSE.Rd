@@ -48,10 +48,11 @@ in any parameter between iterations is below \code{tol}. Default value is
 done during the bootstrapping. If \code{TRUE} then the parameter estimates 
 from each bootstrap sample are output.}
 
-\item{strata}{an optional vector giving the phase-two sampling stratum of
-each subject, in the same order as \code{wt.sampling} was given to
-\code{\link{joint}}. Only for models fitted with sampling weights. When
-supplied, a two-phase bootstrap is used, see \code{Details}.}
+\item{strata}{a vector giving the phase-two sampling stratum of each
+subject, in the same order as \code{wt.sampling} was given to
+\code{\link{joint}}. Required when the model was fitted with sampling
+weights, and not allowed otherwise. If the phase-two sample was not
+stratified, give every subject the same value. See \code{Details}.}
 }
 \value{
 An object of class \code{data.frame}.
@@ -69,22 +70,22 @@ Standard errors and confidence intervals are obtained by repeated
   samples needed for accurate confidence intervals can be as large as 1000.
 
   If the model was fitted with sampling weights (\code{wt.sampling} in
-  \code{\link{joint}}), each bootstrap sample carries the weights of the
-  subjects drawn and every refit is weighted in the same way as the original
-  fit. By default subjects are resampled with equal probability and their
-  weights are held fixed. This ignores the stratification of the phase-two
-  sample: the stratum sizes vary from one bootstrap sample to the next, which
-  tends to overstate the standard errors.
+  \code{\link{joint}}), \code{strata} must be supplied and a two-phase
+  bootstrap is used. Each bootstrap sample is drawn in two
+  steps that mirror the two phases of the design. (1) Subjects are resampled
+  within strata, so every stratum keeps its phase-two size; each resampled
+  subject keeps its weight. (2) The phase-one stratum totals are redrawn
+  from a multinomial distribution whose size is the phase-one total and
+  whose probabilities are the stratum shares, both taken from the sums of
+  the weights within strata; the weights of each stratum are then rescaled
+  to sum to its redrawn total. Every refit is weighted with the resulting
+  weights.
 
-  If \code{strata} is supplied, each bootstrap sample is drawn in two steps
-  that mirror the two phases of the design. (1) Subjects are resampled
-  within strata, so every stratum keeps its phase-two size. (2) The
-  phase-one stratum totals are redrawn from a multinomial distribution whose
-  size is the phase-one total and whose probabilities are the stratum shares,
-  both taken from the sums of the weights within strata; the weights of each
-  stratum are then rescaled to sum to its redrawn total. Step (2) accounts
-  for the phase-one stratum totals being random. Resampling within strata
-  without it understates the standard errors.
+  Both steps are needed. Resampling all subjects with their weights held
+  fixed lets the phase-two stratum sizes vary from one bootstrap sample to
+  the next, which tends to overstate the standard errors. Resampling within
+  strata without step (2) treats the phase-one stratum totals as known and
+  understates them.
 }
 \examples{
 data(heart.valve)
@@ -135,15 +136,16 @@ fit.wt <- joint(heart.ph2,
                 model = "int",
                 wt.sampling = wt)
 
-# Default bootstrap: resamples all subjects; each keeps its weight
-jointSE(fitted = fit.wt, n.boot = 1)
-
-# Two-phase bootstrap: resamples within strata and redraws the phase-one
-# stratum totals. strata is in the same order as wt.
+# A weighted fit needs strata, in the same order as wt. The two-phase
+# bootstrap resamples within strata and redraws the phase-one stratum
+# totals.
 jointSE(fitted = fit.wt, n.boot = 1, strata = stratum)
 }
 \references{
-Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data 
+Huang Y, Fong Y. RejoineR: two-phase design for joint modeling. Working
+paper.
+
+Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data
 measured with error. \emph{Biometrics.} 1997; \strong{53(1)}: 330-339.
 
 Efron B, Tibshirani R. \emph{An Introduction to the Bootstrap.} 2000; Boca 

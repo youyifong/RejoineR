@@ -65,9 +65,9 @@ Three ways to bootstrap the phase-two sample, and what each reproduces:
 
 | Bootstrap | Within piece | Between piece |
 |---|---|---|
-| A: resample all subjects, weights fixed (`jointSE()` default) | ν·V/p, correct | ν·d²/p, too big by 1/p |
+| A: resample all subjects, weights fixed | ν·V/p, correct | ν·d²/p, too big by 1/p |
 | B: resample within strata, weights fixed | ν·V/p, correct | 0, missing |
-| C: B, plus redraw the cohort stratum totals (`jointSE(strata = )`) | ν·V/p, correct | ν·d², correct |
+| C: B, plus redraw the cohort stratum totals (what `jointSE()` does) | ν·V/p, correct | ν·d², correct |
 
 A lets the number of sampled subjects per stratum vary, and each subject counts for
 1/p people, so the stratum-share noise is inflated. B fixes the stratum sizes and the
@@ -103,7 +103,10 @@ sampling fractions are large. In a case-cohort design with a small subcohort the
 within piece from the heavily weighted controls dominates and all three agree.
 
 Usage: `jointSE(fit, n.boot = 200, strata = stratum)`, with one stratum value per
-subject in the same order as the weights given to `joint()`.
+subject in the same order as the weights given to `joint()`. `strata` is required
+whenever the fit has weights, so C is the only bootstrap `jointSE()` runs on a weighted
+fit; A was its behavior before `strata` was added. For a phase-two sample that was not
+stratified, give every subject the same stratum value.
 
 Limits:
 
