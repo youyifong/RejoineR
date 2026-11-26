@@ -112,12 +112,9 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   
   it=0 # starting value
   if (verbose) {
-    myprint(it, # iteration
-            c(b1), # \theta^{01}, \theta_2
-            b2, # \beta_1, \beta_2
-            sigma.z, # \sigma^2_e
-            c(sigma.u) # V
-    ) 
+    # printed with base R, as in joineR: b1, b2, sigma.z, sigma.u
+    print(paste("Iter:", it))
+    print(as.numeric(c(b1, b2, sigma.z, sigma.u)))
   }
   
   
@@ -354,12 +351,8 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
     # myprint(sd)
     
     if (verbose) {
-      myprint(it, # iteration
-              c(b1), # \theta^{01}, \theta_2
-              b2, # \beta_1, \beta_2
-              sigma.z, # \sigma^2_e
-              c(sigma.u) # V
-      ) 
+      print(paste("Iter:", it))
+      print(as.numeric(c(b1, b2, sigma.z, sigma.u)))
     }
     
     # stopping criterion, as in joineR: largest absolute change over all parameters
