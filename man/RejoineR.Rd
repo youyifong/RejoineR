@@ -52,8 +52,8 @@ Further details on the package are given in the vignette. To access
 }
 
 \references{
-Huang Y, Fong Y. RejoineR: two-phase design for joint modeling. Working
-paper.
+Huang Y, Fong Y. RejoineR: An R package for sampling-weighted joint
+modeling of longitudinal and time-to-event data. Submitted.
 
 Wulfsohn MS, Tsiatis AA. A joint model for survival and longitudinal data
 measured with error. \emph{Biometrics.} 1997; \strong{53(1)}: 330-339.

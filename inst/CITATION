@@ -1,9 +1,15 @@
-citHeader("To cite joineR in publications use:")
-
-note <- sprintf("R package version %s", meta$Version)
+citHeader("To cite RejoineR in publications use:")
 
 c(
   bibentry(
+    bibtype = "Unpublished",
+    title = "{RejoineR}: An {R} package for sampling-weighted joint modeling of longitudinal and time-to-event data",
+    author = c(person(family = "Huang", given = "Ying"),
+               person(family = "Fong", given = "Youyi")),
+    year = "2026",
+    note = "Submitted"),
+  bibentry(
+    header = "RejoineR extends joineR. Please also cite:",
     bibtype = "Manual",
     title = "{joineR}: Joint Modelling of Repeated Measurements and Time-to-Event Data",
     author = c(person(family = "Philipson", given = "Pete"),
@@ -14,7 +20,7 @@ c(
                person(family = "Henderson", given = "Robin"),
                person(family = "Hickey", given = "Graeme L.")),
     year = "2018",
-    note = note,
+    note = "R package",
     url = "https://github.com/graemeleehickey/joineR/"),
   bibentry(
     bibtype = "Article",
@@ -29,4 +35,4 @@ c(
     pages = "6426-6438")
 )
 
-citFooter("The second paper refers to the competing risks version of the joint model.\n")
+citFooter("The last paper refers to the competing risks version of the joint model.\n")
