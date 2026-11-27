@@ -179,13 +179,15 @@ emUpdateCR <- function(longdat, survdat, wt.sampling, paraests,
       EU0U1expU.b[i, 1:id.b[i]] <- fvecT.den %*% (newumat[1, ] * newumat[2, ] * const.b)
       EU1U1expU.b[i, 1:id.b[i]] <- fvecT.den %*% (newumat[2, ]^2 * const.b)
       
-      # calculate the log-likelihood
+      # calculate the log-likelihood. Each subject's contribution is
+      # multiplied by its sampling weight
       if (loglik) {
         if (den > 0) {
-          l2 <- l2 + log(den)
+          l2 <- l2 + wt.sampling[i] * log(den)
         }
-        l1 <- l1 - nn[i] * 0.5 * log(2 * pi) - 0.5 * log(det(W11)) -
-          0.5 * sum(rvec * solve(W11, rvec))
+        l1 <- l1 - wt.sampling[i] * nn[i] * 0.5 * log(2 * pi) -
+          wt.sampling[i] * 0.5 * log(det(W11)) -
+          wt.sampling[i] * 0.5 * sum(rvec * solve(W11, rvec))
       }
 
     } # end of loop over subjects
@@ -348,7 +350,8 @@ emUpdateCR <- function(longdat, survdat, wt.sampling, paraests,
   }
   
   if (loglik) {
-    ll <- l1 + l2 - 0.5 * ran * n * log(pi)
+    # the constant is per subject, so it is weighted too
+    ll <- l1 + l2 - 0.5 * ran * sum(wt.sampling) * log(pi)
     list("log.like" = ll,
          "longlog.like" = l1,
          "survlog.like" = ll - l1)

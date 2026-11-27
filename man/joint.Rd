@@ -44,7 +44,9 @@ subject, in the same order as the subjects in \code{data} (i.e. the rows
 of \code{data$survival}). Used for data from two-phase sampling. Defaults
 to \code{NULL}, which gives every subject a weight of 1. The weights as
 supplied are stored in the fitted object so that \code{\link{jointSE}} can
-carry them into the bootstrap refits.}
+carry them into the bootstrap refits. With weights, the log-likelihood in
+the fitted object is the weighted log-likelihood, in which each subject's
+contribution is multiplied by its weight.}
 
 \item{sepassoc}{logical value: if \code{TRUE} then the joint model is fitted
 with separate association, see \code{Details}.}

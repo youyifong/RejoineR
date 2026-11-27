@@ -239,15 +239,18 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
       
       }
 
-      # calculate the log-likelihood
+      # calculate the log-likelihood. Each subject's contribution is
+      # multiplied by its sampling weight, giving the weighted log-likelihood
+      # that the EM algorithm maximizes
       if (loglik) {
         # l2 is (2.2), the survival time likelihood
         if (den > 0) {
-          l2 <- l2 + log(den)
+          l2 <- l2 + wt.sampling[i] * log(den)
         }
         # l1 is likelihood of Z_i conditional on \theta_i
-        l1 <- l1 - nn[i] * 0.5 * log(2 * pi) - 0.5 * log(det(W11)) -
-          0.5 * sum(rv * solve(W11, rv))
+        l1 <- l1 - wt.sampling[i] * nn[i] * 0.5 * log(2 * pi) -
+          wt.sampling[i] * 0.5 * log(det(W11)) -
+          wt.sampling[i] * 0.5 * sum(rv * solve(W11, rv))
       }
 
     } # end loop over subjects
@@ -369,7 +372,9 @@ emUpdate <- function(longdat, survdat, model, ran, lat, sepassoc, wt.sampling,
   }
 
   if (loglik) {
-    ll <- l1 + l2 - 0.5 * ran * n * log(pi)
+    # the constant is per subject, so it is weighted too (sum of weights = n
+    # when there are no sampling weights)
+    ll <- l1 + l2 - 0.5 * ran * sum(wt.sampling) * log(pi)
     list("log.like" = ll,
          "longlog.like" = l1,
          "survlog.like" = ll - l1)

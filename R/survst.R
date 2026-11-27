@@ -42,8 +42,12 @@ survst <- function(survdat, surv.formula, survdat2, wt.sampling) {
   # plot(surv.start.f$time[surv.start.f$n.event>0], haz)
   
   b2 <- coef(surv.start)
-  
-  ll <- surv.start$loglik - sum(cen)
+
+  # Full log-likelihood from the (weighted) partial log-likelihood, with the
+  # baseline hazard at its Breslow estimate. Without tied event times it is
+  #   partial loglik + sum(w * cen * log(w)) - sum(w * cen),
+  # which reduces to joineR's "loglik - sum(cen)" when all weights are 1.
+  ll <- surv.start$loglik + wloglik.const(cen, wt.sampling)
   
   out <- list(
     "b2" = b2,
@@ -98,7 +102,8 @@ survstCR <- function(survdat, surv.formula, survdat2, event, wt.sampling) {
   id.4 <- vector("numeric", n)
   id.4 <- c(id.2, id.3)
   id.5 <- c(rep(0, match(1, id.1) - 1), id.4)
-  ll <- surv.start$loglik - sum(cen)
+  # full log-likelihood from the weighted partial log-likelihood, see survst()
+  ll <- surv.start$loglik + wloglik.const(cen, wt.sampling)
   
   out <- list(
     "b2" = coef(surv.start),
@@ -110,5 +115,16 @@ survstCR <- function(survdat, surv.formula, survdat2, event, wt.sampling) {
   names(out) <- paste0(c("b2", "haz", "id", "s.dist", "log.like"),
                        ifelse(event == 1, ".a", ".b"))
   return(out)
-  
+
+}
+
+
+# Constant that turns a weighted Cox partial log-likelihood into the full
+# log-likelihood with the baseline hazard at its Breslow estimate (no tied
+# event times): sum(w * cen * log(w)) - sum(w * cen). With all weights equal
+# to 1 this is -sum(cen), as in joineR.
+#' @keywords internal
+wloglik.const <- function(cen, wt.sampling) {
+  wlogw <- ifelse(wt.sampling > 0, wt.sampling * log(wt.sampling), 0)
+  sum(cen * wlogw) - sum(cen * wt.sampling)
 }

@@ -14,10 +14,29 @@ Further (TBD), we might have a case/control sample with peak, and then a further
 
 ## Implementation
 
-Currently weights are used when computing Cox model init but not longitudinal model init.
+Sampling weights are used throughout a weighted fit:
 
-Checklist:
-- need to fix loglik calculation with wts
+- Starting values: a weighted Cox model for the survival submodel and a weighted mixed
+  model, fitted with WeMix, for the longitudinal submodel. Without weights the starting
+  values come from `coxph` and `lme`, as in joineR.
+- EM updates.
+- Log-likelihood: the value reported by `joint()` and `summary()` is the weighted
+  log-likelihood, in which each participant's contribution is multiplied by its
+  weight. Setting every weight to 2 doubles it. The log-likelihood of the separately
+  fitted survival model (`sep.loglik`) is exact only when no event times are tied, as
+  in joineR.
+
+Two things to know when comparing log-likelihoods across fits:
+
+- Survival covariates are centered at their unweighted mean in the phase-two sample,
+  also in a weighted fit. The baseline hazard therefore refers to that mean, not to the
+  weighted (cohort) mean. This does not affect the regression estimates.
+- In competing-risks models the event term of the log-likelihood, inherited from
+  joineR, uses the linear predictors of both causes, so its value depends on where the
+  covariates are centered. A weighted fit and an unweighted fit to the same data with
+  participants copied according to their weights give the same estimates but
+  log-likelihoods that differ by a constant (0.42 out of -1616 in a test on 120
+  `epileptic` participants). Single-event models do not have this dependence.
 
 
 ## Notes
