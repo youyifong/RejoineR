@@ -3,9 +3,9 @@
 \docType{package}
 \name{RejoineR-package}
 \alias{RejoineR-package}
-\title{RejoineR: Extension of joineR - adds support for data from two-phase sampling and calendar time}
+\title{RejoineR: Extension of joineR - adds support for data from two-phase sampling}
 \description{
-This package is an extension of the original 'joineR' package by Hickey Graeme (GPL-3 license). This fork is maintained by Youyi Fong and Ying Huang and adds support for two-phase sampling and calendar time.
+This package is an extension of the original 'joineR' package by Hickey Graeme (GPL-3 license). This fork is maintained by Youyi Fong and Ying Huang and adds support for two-phase sampling.
 }
 \seealso{
 Useful links:

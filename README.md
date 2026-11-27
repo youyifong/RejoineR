@@ -1,15 +1,19 @@
 # RejoineR
 
 This package is an extension of the original joineR package by Hickey Graeme: https://github.com/graemeleehickey/joineR/ (GPL-3 license). 
-This fork is maintained by Youyi Fong and Ying Huang and adds support for two-phase sampling and calendar time.
+This fork is maintained by Youyi Fong and Ying Huang and adds support for two-phase sampling.
 
-Some extensions:
+What it adds: when the longitudinal marker is measured only in a phase-two sample, such as a
+case-control or case-cohort sample from a trial, `joint()` takes the sampling weights
+(`wt.sampling`) and maximizes the weighted joint likelihood, and `jointSE()` gives bootstrap
+standard errors that account for both sampling phases.
 
-1) Suppose we have a case/control data from the trial and people in the case/control set have longitudinal marker measure, how to maximize a joint likelihood based on the longitudinal data if we know weights for cases and controls 
+Possible future work, not implemented:
 
-Further (TBD), we might have a case/control sample with peak, and then a further subsample with longitudinal measure
-
-2) joineR uses time from randomization as scale for Cox model. Can we do extension to allow calendar time scale (as in Huang and Follmann 2024)
+- A three-phase design: a case-control sample with a peak marker measurement, and a further
+  subsample with longitudinal measurements.
+- A calendar time scale for the Cox model, as in Huang and Follmann (2024). joineR and
+  RejoineR use time from randomization.
 
 
 ## Implementation
