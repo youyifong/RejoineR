@@ -8,13 +8,6 @@ case-control or case-cohort sample from a trial, `joint()` takes the sampling we
 (`wt.sampling`) and maximizes the weighted joint likelihood, and `jointSE()` gives bootstrap
 standard errors that account for both sampling phases.
 
-Possible future work, not implemented:
-
-- A three-phase design: a case-control sample with a peak marker measurement, and a further
-  subsample with longitudinal measurements.
-- A calendar time scale for the Cox model, as in Huang and Follmann (2024). joineR and
-  RejoineR use time from randomization.
-
 
 ## Implementation
 
